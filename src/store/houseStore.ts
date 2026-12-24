@@ -2,13 +2,22 @@ import { create } from 'zustand';
 import type {
   AvatarCtaAction,
   AvatarRecentEvent,
+  HouseRoomInstance,
   HouseSavingTip,
+  IndoorRoomType,
   PlacedAppliance,
   RoomId,
   TariffConfig,
 } from '../lib/types';
 import { APPLIANCE_MAP } from '../data/appliances';
-import { buildDefaultPlacedForRoom, getRoomById } from '../data/rooms';
+import {
+  DEFAULT_HOUSE_ROOMS,
+  MAX_HOUSE_ROOMS,
+  ROOM_TYPE_LABELS,
+  buildDefaultPlacedForRoom,
+  getNextFreeGridCell,
+  getRoomById,
+} from '../data/rooms';
 import pvpcFallback from '../data/pvpc-fallback.json';
 import { calculateApplianceCost } from '../lib/energy-engine';
 import type { ShareableHouseState, ShareableRoomId } from '../lib/share-url';
@@ -16,11 +25,17 @@ import type { ShareableHouseState, ShareableRoomId } from '../lib/share-url';
 export type ActiveRoom = ShareableRoomId;
 export type ActivePhase1Room = ActiveRoom;
 export type PeriodPreview = 'valle' | 'llano' | 'punta';
+export type SceneScope = 'overview' | 'room';
 
-const ACTIVE_ROOM_IDS: ActiveRoom[] = ['cocina', 'salon', 'bano', 'despacho', 'lavadero'];
-
-function buildInitialPlaced(): PlacedAppliance[] {
-  return ACTIVE_ROOM_IDS.flatMap((roomId) => buildDefaultPlacedForRoom(roomId));
+function buildInitialHouseData(): {
+  rooms: HouseRoomInstance[];
+  placedAppliances: PlacedAppliance[];
+} {
+  const rooms = DEFAULT_HOUSE_ROOMS.map((r) => ({ ...r }));
+  const placedAppliances = rooms.flatMap((r) =>
+    buildDefaultPlacedForRoom(r.roomType, r.id)
+  );
+  return { rooms, placedAppliances };
 }
 
 const DEFAULT_TARIFF: TariffConfig = {
@@ -36,12 +51,29 @@ const DEFAULT_TARIFF: TariffConfig = {
 };
 
 let uidCounter = 1;
-function nextInstanceId(slotId: string, applianceId: string): string {
+function nextInstanceId(roomInstanceId: string, slotId: string, applianceId: string): string {
   uidCounter += 1;
-  return `${slotId}-${applianceId}-${uidCounter}`;
+  return `${roomInstanceId}-${slotId}-${applianceId}-${uidCounter}`;
 }
 
+let roomCounter = 10;
+function nextRoomInstanceId(roomType: IndoorRoomType): string {
+  roomCounter += 1;
+  return `room-${roomType}-${roomCounter}`;
+}
+
+function getSuggestedRoomName(rooms: HouseRoomInstance[], roomType: IndoorRoomType): string {
+  const base = ROOM_TYPE_LABELS[roomType];
+  const existingCount = rooms.filter((r) => r.roomType === roomType).length;
+  return existingCount === 0 ? base : `${base} ${existingCount + 1}`;
+}
+
+const initialHouse = buildInitialHouseData();
+
 export interface HouseStoreState {
+  rooms: HouseRoomInstance[];
+  sceneScope: SceneScope;
+  activeRoomInstanceId: string;
   activeRoomId: ActiveRoom;
   placedAppliances: PlacedAppliance[];
   selectedInstanceId: string | null;
@@ -52,9 +84,18 @@ export interface HouseStoreState {
   recentEvent: AvatarRecentEvent | null;
   initializedKey: string | null;
 
-  initialize: (roomId: ActiveRoom, highlightApplianceId?: string) => void;
+  initialize: (
+    roomId: ActiveRoom,
+    highlightApplianceId?: string,
+    initialScope?: SceneScope
+  ) => void;
   loadFromShareState: (shared: ShareableHouseState) => void;
   exportShareState: () => ShareableHouseState;
+  enterRoom: (roomInstanceId: string) => void;
+  exitToHouseOverview: () => void;
+  addRoom: (roomType: IndoorRoomType, customName?: string) => string | null;
+  renameRoom: (roomInstanceId: string, newName: string) => void;
+  removeRoom: (roomInstanceId: string) => void;
   setActiveRoom: (roomId: ActiveRoom) => void;
   selectInstance: (instanceId: string | null) => void;
   addApplianceToSlot: (slotId: string, applianceId: string) => void;
@@ -66,15 +107,19 @@ export interface HouseStoreState {
   setActivePeriodPreview: (period: PeriodPreview) => void;
   toggleThermalAura: () => void;
   setViewMode: (mode: '3d' | '2d') => void;
-  turnOffAllStandby: () => void;
+  turnOffAllStandby: (allHouse?: boolean) => void;
   applyAvatarAction: (action: AvatarCtaAction) => void;
   applySavingTip: (tip: HouseSavingTip) => void;
   resetCurrentRoom: () => void;
+  resetHouse: (initialScope?: SceneScope) => void;
 }
 
 export const useHouseStore = create<HouseStoreState>((set, get) => ({
+  rooms: initialHouse.rooms,
+  sceneScope: 'overview',
+  activeRoomInstanceId: 'room-cocina-1',
   activeRoomId: 'cocina',
-  placedAppliances: buildInitialPlaced(),
+  placedAppliances: initialHouse.placedAppliances,
   selectedInstanceId: null,
   tariff: DEFAULT_TARIFF,
   activePeriodPreview: 'llano',
@@ -83,17 +128,23 @@ export const useHouseStore = create<HouseStoreState>((set, get) => ({
   recentEvent: null,
   initializedKey: null,
 
-  initialize: (roomId, highlightApplianceId) => {
-    const key = `${roomId}:${highlightApplianceId ?? ''}`;
+  initialize: (roomId, highlightApplianceId, initialScope = 'room') => {
+    const key = `${initialScope}:${roomId}:${highlightApplianceId ?? ''}`;
     if (get().initializedKey === key) return;
 
-    let placed = buildInitialPlaced();
+    const { rooms, placedAppliances: basePlaced } = buildInitialHouseData();
+    let placed = basePlaced;
     let selectedInstanceId: string | null = null;
 
-    if (highlightApplianceId) {
+    const targetRoom =
+      rooms.find((r) => r.roomType === roomId) ?? rooms[0];
+
+    if (highlightApplianceId && targetRoom) {
       const def = APPLIANCE_MAP[highlightApplianceId];
       const existing = placed.find(
-        (item) => item.roomId === roomId && item.applianceId === highlightApplianceId
+        (item) =>
+          item.roomInstanceId === targetRoom.id &&
+          item.applianceId === highlightApplianceId
       );
 
       if (existing) {
@@ -104,24 +155,28 @@ export const useHouseStore = create<HouseStoreState>((set, get) => ({
         );
         selectedInstanceId = existing.instanceId;
       } else if (def) {
-        const room = getRoomById(roomId);
-        const compatibleSlots = room
-          ? room.slots.filter((s) => s.allowedCategories.includes(def.category))
+        const roomDef = getRoomById(targetRoom.roomType);
+        const compatibleSlots = roomDef
+          ? roomDef.slots.filter((s) => s.allowedCategories.includes(def.category))
           : [];
         const occupiedSlotIds = new Set(
-          placed.filter((p) => p.roomId === roomId).map((p) => p.slotId)
+          placed
+            .filter((p) => p.roomInstanceId === targetRoom.id)
+            .map((p) => p.slotId)
         );
         const freeSlot = compatibleSlots.find((s) => !occupiedSlotIds.has(s.id));
-        const targetSlot = freeSlot ?? compatibleSlots[0] ?? room?.slots[0];
+        const targetSlot = freeSlot ?? compatibleSlots[0] ?? roomDef?.slots[0];
 
         if (targetSlot) {
           placed = placed.filter(
-            (item) => !(item.roomId === roomId && item.slotId === targetSlot.id)
+            (item) =>
+              !(item.roomInstanceId === targetRoom.id && item.slotId === targetSlot.id)
           );
           const created: PlacedAppliance = {
-            instanceId: nextInstanceId(targetSlot.id, def.id),
+            instanceId: nextInstanceId(targetRoom.id, targetSlot.id, def.id),
             slotId: targetSlot.id,
-            roomId,
+            roomId: targetRoom.roomType,
+            roomInstanceId: targetRoom.id,
             applianceId: def.id,
             state: 'on',
             energyClass: def.defaultEnergyClass,
@@ -137,7 +192,10 @@ export const useHouseStore = create<HouseStoreState>((set, get) => ({
     }
 
     set({
-      activeRoomId: roomId,
+      rooms,
+      sceneScope: initialScope,
+      activeRoomInstanceId: targetRoom.id,
+      activeRoomId: targetRoom.roomType,
       placedAppliances: placed,
       selectedInstanceId,
       recentEvent: null,
@@ -146,28 +204,71 @@ export const useHouseStore = create<HouseStoreState>((set, get) => ({
   },
 
   loadFromShareState: (shared) => {
-    const others = buildInitialPlaced().filter((item) => item.roomId !== shared.roomId);
+    if (shared.rooms && shared.rooms.length > 0) {
+      const target =
+        shared.rooms.find((r) => r.id === shared.activeRoomInstanceId) ??
+        shared.rooms[0];
+      set((state) => ({
+        rooms: shared.rooms!,
+        sceneScope: shared.sceneScope ?? 'overview',
+        activeRoomInstanceId: target.id,
+        activeRoomId: target.roomType,
+        placedAppliances: shared.placed,
+        selectedInstanceId: null,
+        tariff: { ...state.tariff, ...shared.tariff },
+        recentEvent: {
+          type: 'room_changed',
+          label: 'Casa compartida cargada',
+          timestamp: Date.now(),
+        },
+        initializedKey: `shared-v2:${target.id}`,
+      }));
+      return;
+    }
+
+    // Retrocompatibilidad v1
+    const base = buildInitialHouseData();
+    const targetRoom =
+      base.rooms.find((r) => r.roomType === shared.roomId) ?? base.rooms[0];
+    const others = base.placedAppliances.filter(
+      (item) => item.roomInstanceId !== targetRoom.id
+    );
+    const tagged = shared.placed.map((item) => ({
+      ...item,
+      roomInstanceId: targetRoom.id,
+    }));
+
     set((state) => ({
-      activeRoomId: shared.roomId,
-      placedAppliances: [...others, ...shared.placed],
+      rooms: base.rooms,
+      sceneScope: 'room',
+      activeRoomInstanceId: targetRoom.id,
+      activeRoomId: targetRoom.roomType,
+      placedAppliances: [...others, ...tagged],
       selectedInstanceId: null,
-      tariff: {
-        ...state.tariff,
-        ...shared.tariff,
-      },
+      tariff: { ...state.tariff, ...shared.tariff },
       recentEvent: {
         type: 'room_changed',
         label: 'Configuración compartida cargada',
         timestamp: Date.now(),
       },
-      initializedKey: `shared:${shared.roomId}`,
+      initializedKey: `shared:${targetRoom.id}`,
     }));
   },
 
   exportShareState: () => {
-    const { activeRoomId, placedAppliances, tariff } = get();
+    const {
+      rooms,
+      sceneScope,
+      activeRoomInstanceId,
+      activeRoomId,
+      placedAppliances,
+      tariff,
+    } = get();
     return {
       roomId: activeRoomId,
+      sceneScope,
+      activeRoomInstanceId,
+      rooms,
       tariff: {
         mode: tariff.mode,
         fixedPrice: tariff.fixedPrice,
@@ -177,19 +278,105 @@ export const useHouseStore = create<HouseStoreState>((set, get) => ({
         contractedPowerKw: tariff.contractedPowerKw,
         includeTaxes: tariff.includeTaxes,
       },
-      placed: placedAppliances.filter((item) => item.roomId === activeRoomId),
+      placed: placedAppliances,
     };
   },
 
-  setActiveRoom: (roomId) => {
+  enterRoom: (roomInstanceId) => {
+    const target = get().rooms.find((r) => r.id === roomInstanceId);
+    if (!target) return;
     set({
-      activeRoomId: roomId,
+      sceneScope: 'room',
+      activeRoomInstanceId: target.id,
+      activeRoomId: target.roomType,
       selectedInstanceId: null,
       recentEvent: {
         type: 'room_changed',
         timestamp: Date.now(),
       },
     });
+  },
+
+  exitToHouseOverview: () => {
+    set({
+      sceneScope: 'overview',
+      selectedInstanceId: null,
+      recentEvent: null,
+    });
+  },
+
+  addRoom: (roomType, customName) => {
+    const { rooms, placedAppliances } = get();
+    if (rooms.length >= MAX_HOUSE_ROOMS) return null;
+    const cell = getNextFreeGridCell(rooms);
+    if (!cell) return null;
+
+    const id = nextRoomInstanceId(roomType);
+    const name = (customName?.trim() || getSuggestedRoomName(rooms, roomType)).slice(0, 32);
+    const newRoom: HouseRoomInstance = {
+      id,
+      roomType,
+      name,
+      gridCol: cell.gridCol,
+      gridRow: cell.gridRow,
+    };
+    const defaults = buildDefaultPlacedForRoom(roomType, id);
+
+    set({
+      rooms: [...rooms, newRoom],
+      placedAppliances: [...placedAppliances, ...defaults],
+      sceneScope: 'room',
+      activeRoomInstanceId: id,
+      activeRoomId: roomType,
+      selectedInstanceId: null,
+      recentEvent: {
+        type: 'appliance_added',
+        label: `Estancia ${name} añadida`,
+        timestamp: Date.now(),
+      },
+    });
+
+    return id;
+  },
+
+  renameRoom: (roomInstanceId, newName) => {
+    const clean = newName.trim().slice(0, 32);
+    if (!clean) return;
+    set((state) => ({
+      rooms: state.rooms.map((r) =>
+        r.id === roomInstanceId ? { ...r, name: clean } : r
+      ),
+    }));
+  },
+
+  removeRoom: (roomInstanceId) => {
+    const { rooms, placedAppliances, activeRoomInstanceId, sceneScope } = get();
+    if (rooms.length <= 1) return;
+    const nextRooms = rooms.filter((r) => r.id !== roomInstanceId);
+    const nextPlaced = placedAppliances.filter(
+      (item) => item.roomInstanceId !== roomInstanceId
+    );
+    const removingActive = activeRoomInstanceId === roomInstanceId;
+    const fallbackRoom = nextRooms[0];
+
+    set({
+      rooms: nextRooms,
+      placedAppliances: nextPlaced,
+      activeRoomInstanceId: removingActive ? fallbackRoom.id : activeRoomInstanceId,
+      activeRoomId: removingActive ? fallbackRoom.roomType : get().activeRoomId,
+      sceneScope: removingActive ? 'overview' : sceneScope,
+      selectedInstanceId: removingActive ? null : get().selectedInstanceId,
+      recentEvent: null,
+    });
+  },
+
+  setActiveRoom: (roomId) => {
+    const existing = get().rooms.find((r) => r.roomType === roomId);
+    if (existing) {
+      get().enterRoom(existing.id);
+    } else {
+      get().addRoom(roomId);
+    }
   },
 
   selectInstance: (instanceId) => {
@@ -199,14 +386,16 @@ export const useHouseStore = create<HouseStoreState>((set, get) => ({
   addApplianceToSlot: (slotId, applianceId) => {
     const def = APPLIANCE_MAP[applianceId];
     if (!def) return;
-    const { activeRoomId, placedAppliances } = get();
+    const { activeRoomInstanceId, activeRoomId, placedAppliances } = get();
     const filtered = placedAppliances.filter(
-      (item) => !(item.roomId === activeRoomId && item.slotId === slotId)
+      (item) =>
+        !(item.roomInstanceId === activeRoomInstanceId && item.slotId === slotId)
     );
     const created: PlacedAppliance = {
-      instanceId: nextInstanceId(slotId, def.id),
+      instanceId: nextInstanceId(activeRoomInstanceId, slotId, def.id),
       slotId,
       roomId: activeRoomId,
+      roomInstanceId: activeRoomInstanceId,
       applianceId: def.id,
       state: 'on',
       energyClass: def.defaultEnergyClass,
@@ -229,9 +418,11 @@ export const useHouseStore = create<HouseStoreState>((set, get) => ({
   quickAddAppliance: (applianceId) => {
     const def = APPLIANCE_MAP[applianceId];
     if (!def) return;
-    const { activeRoomId, placedAppliances } = get();
+    const { activeRoomInstanceId, activeRoomId, placedAppliances } = get();
     const existing = placedAppliances.find(
-      (item) => item.roomId === activeRoomId && item.applianceId === applianceId
+      (item) =>
+        item.roomInstanceId === activeRoomInstanceId &&
+        item.applianceId === applianceId
     );
     if (existing) {
       set({ selectedInstanceId: existing.instanceId, recentEvent: null });
@@ -245,7 +436,7 @@ export const useHouseStore = create<HouseStoreState>((set, get) => ({
     );
     const occupied = new Set(
       placedAppliances
-        .filter((p) => p.roomId === activeRoomId)
+        .filter((p) => p.roomInstanceId === activeRoomInstanceId)
         .map((p) => p.slotId)
     );
     const freeSlot = compatibleSlots.find((s) => !occupied.has(s.id));
@@ -276,9 +467,10 @@ export const useHouseStore = create<HouseStoreState>((set, get) => ({
     const oldCost = oldDef
       ? calculateApplianceCost(current, oldDef, tariff).costMonthEur
       : 0;
+    const riId = current.roomInstanceId ?? get().activeRoomInstanceId;
     const nextItem: PlacedAppliance = {
       ...current,
-      instanceId: nextInstanceId(current.slotId, newDef.id),
+      instanceId: nextInstanceId(riId, current.slotId, newDef.id),
       applianceId: newDef.id,
       energyClass: newDef.defaultEnergyClass,
       hoursPerDay:
@@ -366,11 +558,12 @@ export const useHouseStore = create<HouseStoreState>((set, get) => ({
     set({ viewMode: mode });
   },
 
-  turnOffAllStandby: () => {
-    const { placedAppliances, activeRoomId, tariff } = get();
+  turnOffAllStandby: (allHouse = false) => {
+    const { placedAppliances, activeRoomInstanceId, tariff } = get();
     let savedEur = 0;
     const nextList = placedAppliances.map((item) => {
-      if (item.roomId === activeRoomId && item.state === 'standby') {
+      const inTarget = allHouse || item.roomInstanceId === activeRoomInstanceId;
+      if (inTarget && item.state === 'standby') {
         const def = APPLIANCE_MAP[item.applianceId];
         if (def) {
           savedEur += calculateApplianceCost(item, def, tariff).costMonthEur;
@@ -399,7 +592,7 @@ export const useHouseStore = create<HouseStoreState>((set, get) => ({
         get().setActivePeriodPreview('valle');
         break;
       case 'turn_off_standby':
-        get().turnOffAllStandby();
+        get().turnOffAllStandby(get().sceneScope === 'overview');
         break;
       case 'replace':
         get().replaceAppliance(action.instanceId, action.newApplianceId);
@@ -411,7 +604,7 @@ export const useHouseStore = create<HouseStoreState>((set, get) => ({
 
   applySavingTip: (tip) => {
     if (tip.actionType === 'turn_off_standby') {
-      get().turnOffAllStandby();
+      get().turnOffAllStandby(get().sceneScope === 'overview');
       return;
     }
     if (!tip.instanceId) return;
@@ -428,13 +621,29 @@ export const useHouseStore = create<HouseStoreState>((set, get) => ({
   },
 
   resetCurrentRoom: () => {
-    const { activeRoomId, placedAppliances } = get();
-    const others = placedAppliances.filter((item) => item.roomId !== activeRoomId);
-    const defaults = buildDefaultPlacedForRoom(activeRoomId);
+    const { activeRoomInstanceId, activeRoomId, placedAppliances } = get();
+    const others = placedAppliances.filter(
+      (item) => item.roomInstanceId !== activeRoomInstanceId
+    );
+    const defaults = buildDefaultPlacedForRoom(activeRoomId, activeRoomInstanceId);
     set({
       placedAppliances: [...others, ...defaults],
       selectedInstanceId: null,
       recentEvent: null,
+    });
+  },
+
+  resetHouse: (initialScope = 'overview') => {
+    const fresh = buildInitialHouseData();
+    set({
+      rooms: fresh.rooms,
+      placedAppliances: fresh.placedAppliances,
+      sceneScope: initialScope,
+      activeRoomInstanceId: 'room-cocina-1',
+      activeRoomId: 'cocina',
+      selectedInstanceId: null,
+      recentEvent: null,
+      initializedKey: null,
     });
   },
 }));

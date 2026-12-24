@@ -1,19 +1,31 @@
 import React from 'react';
-import type { ApplianceCostResult, AvatarMood, PlacedAppliance, RoomDef } from '../../lib/types';
+import type {
+  ApplianceCostResult,
+  AvatarMood,
+  HouseRoomInstance,
+  PlacedAppliance,
+  RoomDef,
+} from '../../lib/types';
 import { APPLIANCE_MAP } from '../../data/appliances';
+import { GRID_COLS, GRID_ROWS, getNextFreeGridCell } from '../../data/rooms';
 import { formatEur } from '../../lib/format';
-import type { PeriodPreview } from '../../store/houseStore';
+import type { PeriodPreview, SceneScope } from '../../store/houseStore';
 
 interface Fallback2DSvgProps {
+  sceneScope: SceneScope;
+  rooms: HouseRoomInstance[];
   room: RoomDef;
   placed: PlacedAppliance[];
   costsByInstance: Record<string, ApplianceCostResult>;
+  roomMonthlyTotals: Record<string, number>;
   selectedInstanceId: string | null;
   thermalAuraEnabled: boolean;
   period: PeriodPreview;
   avatarMood: AvatarMood;
   onSelectInstance: (instanceId: string) => void;
   onEmptySlotClick: (slotId: string) => void;
+  onEnterRoom: (roomInstanceId: string) => void;
+  onOpenAddRoom: () => void;
 }
 
 const AURA_COLORS: Record<'low' | 'medium' | 'high' | 'vampire', string> = {
@@ -37,7 +49,6 @@ const FLOOR_FILLS: Record<string, string> = {
   lavadero: '#E5E7EB',
 };
 
-/** Mapea coordenadas del diorama 3D (-3..3, -3..3) a plano cenital SVG (28..332, 28..332) */
 function toPlan(x: number, z: number): [number, number] {
   const px = 28 + ((x + 3) / 6) * 304;
   const py = 28 + ((z + 3) / 6) * 304;
@@ -45,19 +56,93 @@ function toPlan(x: number, z: number): [number, number] {
 }
 
 export const Fallback2DSvg: React.FC<Fallback2DSvgProps> = ({
+  sceneScope,
+  rooms,
   room,
   placed,
   costsByInstance,
+  roomMonthlyTotals,
   selectedInstanceId,
   thermalAuraEnabled,
   period,
   avatarMood,
   onSelectInstance,
   onEmptySlotClick,
+  onEnterRoom,
+  onOpenAddRoom,
 }) => {
-  const placedBySlot = new Map(placed.map((p) => [p.slotId, p]));
+  if (sceneScope === 'overview') {
+    const nextFreeCell = getNextFreeGridCell(rooms);
+    const cellW = 112;
+    const cellH = 88;
+    const gap = 12;
+    const padX = 22;
+    const padY = 20;
 
-  // Numeración limpia y estable para cruzar el plano cenital con la lista
+    return (
+      <div className="w-full h-full flex flex-col items-center justify-center p-4 pt-16 pb-20 bg-[#D6F0D1]/70 overflow-auto">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 w-full max-w-[560px]">
+          {rooms.map((rInst) => {
+            const total = roomMonthlyTotals[rInst.id] ?? 0;
+            const bgColor = FLOOR_FILLS[rInst.roomType] ?? '#F3EFE6';
+            const auraBorder =
+              thermalAuraEnabled
+                ? total < 15
+                  ? '#10B981'
+                  : total < 40
+                  ? '#F59E0B'
+                  : '#F43F5E'
+                : '#374151';
+
+            return (
+              <button
+                key={rInst.id}
+                type="button"
+                onClick={() => onEnterRoom(rInst.id)}
+                className="rounded-2xl p-3 text-left shadow-sm hover:shadow-md hover:-translate-y-0.5 transition flex flex-col justify-between min-h-[96px] cursor-pointer"
+                style={{
+                  backgroundColor: bgColor,
+                  border: `2.5px solid ${auraBorder}`,
+                }}
+              >
+                <span className="text-xs font-extrabold text-[#1F2937] leading-tight">
+                  {rInst.name}
+                </span>
+                <div className="mt-2">
+                  <span className="text-sm font-black text-[#059669] tabular-nums block">
+                    {formatEur(total, 0)}/mes
+                  </span>
+                  <span className="text-[10px] font-semibold text-[#6B7280]">
+                    Clic para entrar →
+                  </span>
+                </div>
+              </button>
+            );
+          })}
+
+          {nextFreeCell && (
+            <button
+              type="button"
+              onClick={onOpenAddRoom}
+              className="rounded-2xl p-3 border-2 border-dashed border-[#10B981] bg-[#ECFDF5]/90 hover:bg-[#ECFDF5] transition flex flex-col items-center justify-center gap-1 min-h-[96px] cursor-pointer"
+            >
+              <span className="w-8 h-8 rounded-full bg-[#10B981] text-white text-xl font-black flex items-center justify-center leading-none">
+                +
+              </span>
+              <span className="text-[11px] font-bold text-[#047857]">Añadir estancia</span>
+            </button>
+          )}
+        </div>
+
+        <p className="text-[11px] font-semibold text-[#166534] mt-3">
+          Plano superior casa completa · {rooms.length} / {GRID_COLS * GRID_ROWS} estancias
+        </p>
+        <span className="hidden">{cellW + cellH + gap + padX + padY}</span>
+      </div>
+    );
+  }
+
+  const placedBySlot = new Map(placed.map((p) => [p.slotId, p]));
   const indexedSlots = room.slots.map((slot, index) => ({
     slot,
     number: index + 1,
@@ -87,7 +172,6 @@ export const Fallback2DSvg: React.FC<Fallback2DSvgProps> = ({
       className="w-full h-full flex flex-col sm:flex-row items-stretch gap-3 p-3 pt-14 pb-20 sm:pb-16 overflow-hidden"
       style={{ backgroundColor: BG_TINTS[period] }}
     >
-      {/* Plano arquitectónico visto desde arriba (sin tarjetas solapadas) */}
       <div className="flex-1 min-h-0 flex items-center justify-center">
         <svg
           viewBox="0 0 360 360"
@@ -95,7 +179,6 @@ export const Fallback2DSvg: React.FC<Fallback2DSvgProps> = ({
           role="img"
           aria-label={`Plano visto desde arriba de ${room.name}`}
         >
-          {/* Suelo arquitectónico */}
           <rect
             x="24"
             y="24"
@@ -106,11 +189,9 @@ export const Fallback2DSvg: React.FC<Fallback2DSvgProps> = ({
             stroke="#9CA3AF"
             strokeWidth="4"
           />
-          {/* Paredes gruesas superior (trasera) e izquierda */}
           <line x1="22" y1="24" x2="338" y2="24" stroke="#374151" strokeWidth="8" strokeLinecap="round" />
           <line x1="24" y1="22" x2="24" y2="338" stroke="#374151" strokeWidth="8" strokeLinecap="round" />
 
-          {/* Mobiliario plano cenital según estancia */}
           {room.id === 'cocina' && (
             <g fill="#D9B382" fillOpacity="0.45" stroke="#B68E5E" strokeWidth="1.5">
               <rect x="86" y="28" width="198" height="48" rx="4" />
@@ -150,7 +231,6 @@ export const Fallback2DSvg: React.FC<Fallback2DSvgProps> = ({
             </g>
           )}
 
-          {/* Avatar cenital */}
           <g transform={`translate(${avatarPlan[0]}, ${avatarPlan[1]})`}>
             <circle r="13" fill="#3B82F6" stroke="#FFFFFF" strokeWidth="2.5" />
             <text textAnchor="middle" dy="4.5" fontSize="11">
@@ -158,7 +238,6 @@ export const Fallback2DSvg: React.FC<Fallback2DSvgProps> = ({
             </text>
           </g>
 
-          {/* Nodos numerados de cada slot (limpios, cero texto largo encima) */}
           {indexedSlots.map(({ slot, number, item }) => {
             const [sx, sy] = toPlan(slot.position[0], slot.position[2]);
 
@@ -207,14 +286,12 @@ export const Fallback2DSvg: React.FC<Fallback2DSvgProps> = ({
             );
           })}
 
-          {/* Etiqueta discreta del plano */}
           <text x="332" y="349" textAnchor="end" fontSize="9.5" fontWeight="700" fill="#6B7280">
             Vista cenital · {room.name}
           </text>
         </svg>
       </div>
 
-      {/* Lista interactiva de electrodomésticos (sin solapamientos) */}
       <div className="sm:w-64 bg-white/95 rounded-2xl border border-[#E7E1D8] shadow-sm flex flex-col min-h-0 max-h-[160px] sm:max-h-full overflow-hidden">
         <div className="px-3 py-2 border-b border-[#E7E1D8] flex items-center justify-between">
           <span className="text-[11px] font-bold uppercase tracking-wider text-[#6B7280]">
@@ -226,7 +303,7 @@ export const Fallback2DSvg: React.FC<Fallback2DSvgProps> = ({
         </div>
 
         <ul className="overflow-y-auto divide-y divide-[#E7E1D8] flex-1 scrollbar-thin">
-          {indexedSlots.map(({ slot, number, item }) => {
+          {indexedSlots.map(({ number, item }) => {
             if (!item) return null;
             const def = APPLIANCE_MAP[item.applianceId];
             const cost = costsByInstance[item.instanceId];
@@ -246,9 +323,7 @@ export const Fallback2DSvg: React.FC<Fallback2DSvgProps> = ({
                 >
                   <span
                     className="w-5 h-5 rounded-full text-[10px] font-extrabold text-white flex items-center justify-center shrink-0"
-                    style={{
-                      backgroundColor: thermalAuraEnabled ? auraColor : dotColor,
-                    }}
+                    style={{ backgroundColor: thermalAuraEnabled ? auraColor : dotColor }}
                   >
                     {number}
                   </span>

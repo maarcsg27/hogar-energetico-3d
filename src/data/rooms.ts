@@ -1,4 +1,4 @@
-import type { PlacedAppliance, RoomDef, RoomId } from '../lib/types';
+import type { HouseRoomInstance, IndoorRoomType, PlacedAppliance, RoomDef, RoomId } from '../lib/types';
 import { APPLIANCE_MAP } from './appliances';
 
 export const ROOMS: RoomDef[] = [
@@ -459,7 +459,58 @@ export function getRoomBySlug(slug: string): RoomDef | undefined {
   return ROOMS.find((room) => room.slug === slug);
 }
 
-export function buildDefaultPlacedForRoom(roomId: RoomId): PlacedAppliance[] {
+export const MAX_HOUSE_ROOMS = 12;
+export const GRID_COLS = 4;
+export const GRID_ROWS = 3;
+
+export const DEFAULT_HOUSE_ROOMS: HouseRoomInstance[] = [
+  { id: 'room-bano-1', roomType: 'bano', name: 'Baño', gridCol: 0, gridRow: 0 },
+  { id: 'room-despacho-1', roomType: 'despacho', name: 'Dormitorio', gridCol: 1, gridRow: 0 },
+  { id: 'room-lavadero-1', roomType: 'lavadero', name: 'Lavadero', gridCol: 2, gridRow: 0 },
+  { id: 'room-salon-1', roomType: 'salon', name: 'Salón', gridCol: 0, gridRow: 1 },
+  { id: 'room-cocina-1', roomType: 'cocina', name: 'Cocina', gridCol: 1, gridRow: 1 },
+];
+
+export const ROOM_TYPE_LABELS: Record<IndoorRoomType, string> = {
+  cocina: 'Cocina',
+  salon: 'Salón',
+  bano: 'Baño',
+  despacho: 'Dormitorio',
+  lavadero: 'Lavadero',
+};
+
+const PREFERRED_GRID_ORDER: Array<{ gridCol: number; gridRow: number }> = [
+  { gridCol: 0, gridRow: 0 },
+  { gridCol: 1, gridRow: 0 },
+  { gridCol: 2, gridRow: 0 },
+  { gridCol: 0, gridRow: 1 },
+  { gridCol: 1, gridRow: 1 },
+  { gridCol: 2, gridRow: 1 },
+  { gridCol: 3, gridRow: 0 },
+  { gridCol: 3, gridRow: 1 },
+  { gridCol: 0, gridRow: 2 },
+  { gridCol: 1, gridRow: 2 },
+  { gridCol: 2, gridRow: 2 },
+  { gridCol: 3, gridRow: 2 },
+];
+
+export function getNextFreeGridCell(
+  rooms: HouseRoomInstance[]
+): { gridCol: number; gridRow: number } | null {
+  if (rooms.length >= MAX_HOUSE_ROOMS) return null;
+  const occupied = new Set(rooms.map((r) => `${r.gridCol},${r.gridRow}`));
+  for (const cell of PREFERRED_GRID_ORDER) {
+    if (!occupied.has(`${cell.gridCol},${cell.gridRow}`)) {
+      return cell;
+    }
+  }
+  return null;
+}
+
+export function buildDefaultPlacedForRoom(
+  roomId: RoomId,
+  roomInstanceId?: string
+): PlacedAppliance[] {
   const room = getRoomById(roomId);
   if (!room) return [];
 
@@ -469,9 +520,12 @@ export function buildDefaultPlacedForRoom(roomId: RoomId): PlacedAppliance[] {
     const def = APPLIANCE_MAP[slot.defaultApplianceId];
     if (!def) continue;
     result.push({
-      instanceId: `${slot.id}-${def.id}`,
+      instanceId: roomInstanceId
+        ? `${roomInstanceId}-${slot.id}-${def.id}`
+        : `${slot.id}-${def.id}`,
       slotId: slot.id,
       roomId: room.id,
+      roomInstanceId,
       applianceId: def.id,
       state: slot.defaultState ?? 'on',
       energyClass: def.defaultEnergyClass,

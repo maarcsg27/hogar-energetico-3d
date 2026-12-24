@@ -1,31 +1,34 @@
 import React, { useState } from 'react';
-import { Check, Home, Info, Share2, Zap } from 'lucide-react';
-import type { TariffConfig, TariffMode } from '../../lib/types';
-import type { ActiveRoom } from '../../store/houseStore';
+import { Check, Home, Info, LayoutGrid, Plus, Share2, X, Zap } from 'lucide-react';
+import type { HouseRoomInstance, TariffConfig, TariffMode } from '../../lib/types';
+import { MAX_HOUSE_ROOMS } from '../../data/rooms';
+import type { SceneScope } from '../../store/houseStore';
 import { formatKw } from '../../lib/format';
 
 interface TariffBarProps {
-  activeRoomId: ActiveRoom;
+  sceneScope: SceneScope;
+  rooms: HouseRoomInstance[];
+  activeRoomInstanceId: string;
   tariff: TariffConfig;
-  onRoomChange: (roomId: ActiveRoom) => void;
+  onSelectOverview: () => void;
+  onEnterRoom: (roomInstanceId: string) => void;
+  onOpenAddRoom: () => void;
+  onRemoveRoom: (roomInstanceId: string) => void;
   onTariffChange: (patch: Partial<TariffConfig>) => void;
   onShare?: () => Promise<boolean>;
 }
 
 const POWER_OPTIONS = [3.45, 4.6, 5.75, 6.9, 9.2];
 
-const ROOM_TABS: Array<{ id: ActiveRoom; label: string }> = [
-  { id: 'cocina', label: 'Cocina' },
-  { id: 'salon', label: 'Salón' },
-  { id: 'bano', label: 'Baño' },
-  { id: 'despacho', label: 'Despacho' },
-  { id: 'lavadero', label: 'Lavadero' },
-];
-
 export const TariffBar: React.FC<TariffBarProps> = ({
-  activeRoomId,
+  sceneScope,
+  rooms,
+  activeRoomInstanceId,
   tariff,
-  onRoomChange,
+  onSelectOverview,
+  onEnterRoom,
+  onOpenAddRoom,
+  onRemoveRoom,
   onTariffChange,
   onShare,
 }) => {
@@ -42,24 +45,71 @@ export const TariffBar: React.FC<TariffBarProps> = ({
 
   return (
     <div className="card-warm p-3 sm:p-4 flex flex-col gap-3">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        {/* Selector de las 5 estancias */}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        {/* Selector de Casa completa + instancias de estancias + "+" */}
         <div className="flex items-center gap-1 bg-[#FAF7F2] p-1 rounded-xl border border-[#E7E1D8] overflow-x-auto max-w-full scrollbar-thin">
-          {ROOM_TABS.map((tab) => (
+          <button
+            type="button"
+            onClick={onSelectOverview}
+            className={`shrink-0 px-2.5 sm:px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition flex items-center gap-1.5 cursor-pointer ${
+              sceneScope === 'overview'
+                ? 'bg-[#1F2937] text-white shadow-sm'
+                : 'text-[#1F2937] hover:bg-white'
+            }`}
+          >
+            <LayoutGrid className="w-3.5 h-3.5" />
+            Casa completa
+          </button>
+
+          {rooms.map((rInst) => {
+            const isActive =
+              sceneScope === 'room' && activeRoomInstanceId === rInst.id;
+            return (
+              <div
+                key={rInst.id}
+                className={`shrink-0 flex items-center rounded-lg transition ${
+                  isActive
+                    ? 'bg-[#10B981] text-white shadow-sm'
+                    : 'text-[#1F2937] hover:bg-white'
+                }`}
+              >
+                <button
+                  type="button"
+                  onClick={() => onEnterRoom(rInst.id)}
+                  className="px-2.5 py-1.5 text-xs sm:text-sm font-semibold flex items-center gap-1 cursor-pointer"
+                >
+                  <Home className="w-3.5 h-3.5 hidden sm:inline opacity-85" />
+                  <span>{rInst.name}</span>
+                </button>
+                {rooms.length > 1 && (
+                  <button
+                    type="button"
+                    onClick={() => onRemoveRoom(rInst.id)}
+                    className={`pr-1.5 pl-0.5 py-1.5 text-[10px] opacity-60 hover:opacity-100 cursor-pointer ${
+                      isActive ? 'text-white' : 'text-[#6B7280] hover:text-[#F43F5E]'
+                    }`}
+                    title={`Eliminar ${rInst.name}`}
+                    aria-label={`Eliminar ${rInst.name}`}
+                  >
+                    <X className="w-3 h-3" />
+                  </button>
+                )}
+              </div>
+            );
+          })}
+
+          {rooms.length < MAX_HOUSE_ROOMS && (
             <button
-              key={tab.id}
               type="button"
-              onClick={() => onRoomChange(tab.id)}
-              className={`shrink-0 px-2.5 sm:px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 cursor-pointer ${
-                activeRoomId === tab.id
-                  ? 'bg-[#10B981] text-white shadow-sm'
-                  : 'text-[#1F2937] hover:bg-white'
-              }`}
+              onClick={onOpenAddRoom}
+              className="shrink-0 px-2 py-1.5 rounded-lg text-xs font-bold text-[#059669] hover:bg-[#ECFDF5] border border-dashed border-[#10B981]/60 flex items-center gap-1 cursor-pointer ml-0.5"
+              title="Añadir nueva estancia"
+              aria-label="Añadir nueva estancia"
             >
-              <Home className="w-3.5 h-3.5 hidden sm:inline" />
-              {tab.label}
+              <Plus className="w-3.5 h-3.5" />
+              <span className="hidden md:inline">Añadir</span>
             </button>
-          ))}
+          )}
         </div>
 
         {/* Botón compartir casa */}

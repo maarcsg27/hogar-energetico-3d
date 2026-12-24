@@ -8,6 +8,8 @@ interface RoomDioramaProps {
   occupiedSlotIds: Set<string>;
   onEmptySlotClick: (slotId: string) => void;
   slots: Array<{ id: string; position: [number, number, number] }>;
+  hideEmptySlotMarkers?: boolean;
+  highlighted?: boolean;
 }
 
 const WINDOW_GLASS: Record<PeriodPreview, string> = {
@@ -30,6 +32,8 @@ export const RoomDiorama: React.FC<RoomDioramaProps> = ({
   occupiedSlotIds,
   onEmptySlotClick,
   slots,
+  hideEmptySlotMarkers = false,
+  highlighted = false,
 }) => {
   const windowColor = WINDOW_GLASS[period];
   const [backWallColor, leftWallColor] = WALL_COLORS[roomId] ?? ['#EFEAE0', '#E9E2D7'];
@@ -39,7 +43,12 @@ export const RoomDiorama: React.FC<RoomDioramaProps> = ({
       {/* Base de madera exterior tipo maqueta */}
       <mesh position={[0, -0.18, 0]} receiveShadow>
         <boxGeometry args={[6.4, 0.34, 6.4]} />
-        <meshStandardMaterial color={roomId === 'lavadero' ? '#CBD5E1' : '#D8CEC0'} roughness={0.85} />
+        <meshStandardMaterial
+          color={highlighted ? '#10B981' : roomId === 'lavadero' ? '#CBD5E1' : '#D8CEC0'}
+          emissive={highlighted ? '#10B981' : '#000000'}
+          emissiveIntensity={highlighted ? 0.25 : 0}
+          roughness={0.85}
+        />
       </mesh>
 
       {/* SUELO POR ESTANCIA */}
@@ -176,6 +185,16 @@ export const RoomDiorama: React.FC<RoomDioramaProps> = ({
       <mesh position={[-2.99, 0.09, 0]}>
         <boxGeometry args={[0.04, 0.18, 6]} />
         <meshStandardMaterial color="#D6CFC4" roughness={0.75} />
+      </mesh>
+
+      {/* Remates arquitectónicos oscuros en coronación de muros (estilo Sims/Habbo) */}
+      <mesh position={[0, 3.22, -3.08]}>
+        <boxGeometry args={[6.24, 0.08, 0.22]} />
+        <meshStandardMaterial color={highlighted ? '#059669' : '#374151'} roughness={0.6} />
+      </mesh>
+      <mesh position={[-3.08, 3.22, 0]}>
+        <boxGeometry args={[0.22, 0.08, 6.24]} />
+        <meshStandardMaterial color={highlighted ? '#059669' : '#374151'} roughness={0.6} />
       </mesh>
 
       {/* Contador inteligente en pared izquierda */}
@@ -617,7 +636,7 @@ export const RoomDiorama: React.FC<RoomDioramaProps> = ({
       )}
 
       {/* Marcadores sutiles para slots vacíos clicables */}
-      {slots
+      {!hideEmptySlotMarkers && slots
         .filter((slot) => !occupiedSlotIds.has(slot.id))
         .map((slot) => (
           <group

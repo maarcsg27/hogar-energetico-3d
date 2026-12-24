@@ -6,6 +6,16 @@ export type RoomId =
   | 'lavadero'
   | 'tejado';
 
+export type IndoorRoomType = 'cocina' | 'salon' | 'bano' | 'despacho' | 'lavadero';
+
+export interface HouseRoomInstance {
+  id: string;
+  roomType: IndoorRoomType;
+  name: string;
+  gridCol: number;
+  gridRow: number;
+}
+
 export type ApplianceCategory =
   | 'refrigeracion'
   | 'coccion'
@@ -90,6 +100,8 @@ export interface PlacedAppliance {
   instanceId: string;
   slotId: string;
   roomId: RoomId;
+  /** Identificador de instancia de estancia para soportar varias habitaciones del mismo tipo */
+  roomInstanceId?: string;
   applianceId: string;
   state: ApplianceState;
   energyClass: EnergyClass;
