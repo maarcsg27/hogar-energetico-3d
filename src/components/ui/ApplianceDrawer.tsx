@@ -140,43 +140,6 @@ export const ApplianceDrawer: React.FC<ApplianceDrawerProps> = ({
           <p className="text-[11px] text-[#6B7280] tabular-nums mt-0.5">
             Potencia efectiva: <strong className="text-[#1F2937]">{formatWatts(cost.effectiveWatts)}</strong>
           </p>
-          {/* Toggle opcional: cortar standby con regleta */}
-          {def.standbyWatts > 0 && (
-            <button
-              type="button"
-              onClick={() => onUpdate({ avoidStandby: !placed.avoidStandby })}
-              className={`w-full rounded-xl p-2.5 border text-left flex items-start gap-2.5 transition cursor-pointer ${
-                placed.avoidStandby
-                  ? 'bg-[#ECFDF5] border-[#10B981] text-[#065F46]'
-                  : 'bg-[#FAF7F2] border-[#E7E1D8] hover:border-[#F59E0B]/60 text-[#1F2937]'
-              }`}
-            >
-              <Power
-                className={`w-4 h-4 mt-0.5 shrink-0 ${
-                  placed.avoidStandby ? 'text-[#10B981]' : 'text-[#F59E0B]'
-                }`}
-              />
-              <div className="flex-1 min-w-0">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-bold">
-                    {placed.avoidStandby
-                      ? 'Standby eliminado (0 W en espera)'
-                      : 'Sin standby (desenchufar / regleta)'}
-                  </span>
-                  {!placed.avoidStandby && standbyMonthEur > 0.05 && (
-                    <span className="text-[11px] font-bold text-[#B45309] tabular-nums">
-                      -{formatEur(standbyMonthEur)}/mes
-                    </span>
-                  )}
-                </div>
-                <p className="text-[11px] text-[#6B7280] leading-snug mt-0.5">
-                  {placed.avoidStandby
-                    ? 'Se calcula solo el consumo mientras está en uso activo.'
-                    : `Cortar los ${def.standbyWatts} W en espera cuando no lo usas.`}
-                </p>
-              </div>
-            </button>
-          )}
         </div>
       </div>
 
