@@ -500,6 +500,141 @@ export const GUIDES: GuideDef[] = [
       },
     ],
   },
+  {
+    slug: 'cuantas-placas-solares-necesito-espana',
+    title: 'Cuántas placas solares necesito para mi casa en España (por factura y provincia)',
+    shortTitle: 'Cuántas placas solares necesito',
+    description:
+      'Regla rápida para dimensionar tu instalación fotovoltaica en kWp según tu consumo mensual y la radiación de tu provincia española.',
+    readTime: '5 min',
+    updatedAt: '2026-12-24',
+    relatedRoomId: 'cocina',
+    relatedApplianceSlugs: ['aire-acondicionado-split', 'cargador-coche-electrico-wallbox', 'termo-electrico-80l'],
+    sections: [
+      {
+        heading: 'No se dimensiona solo por superficie: manda tu consumo anual',
+        paragraphs: [
+          'En España, cada kWp instalado bien orientado al sur genera entre 1.120 kWh/año (norte peninsular) y más de 1.780 kWh/año (sur y Canarias).',
+          'Con paneles modernos de 450 W, una vivienda media de 80–100 €/mes suele quedar muy equilibrada entre 6 y 10 módulos (2,7 a 4,5 kWp).',
+        ],
+      },
+      {
+        heading: 'Orientación y sombra',
+        paragraphs: ['La inclinación óptima anual en España ronda los 30–35° hacia el Sur (0°):'],
+        bullets: [
+          'Orientación Este (-90°) u Oeste (+90°): mantiene en torno al 80–84 % del rendimiento anual, ideal para cubrir consumos de mañana o tarde.',
+          'Si tienes coche eléctrico o aerotermia, suele compensar añadir 4–6 paneles adicionales.',
+        ],
+      },
+    ],
+    faqs: [
+      {
+        question: '¿Puedo instalar más potencia si quiero compensar con batería virtual?',
+        answer:
+          'Sí, aunque conviene evitar sobredimensionar en exceso para mantener un buen plazo de amortización.',
+      },
+    ],
+  },
+  {
+    slug: 'bateria-fisica-vs-bateria-virtual',
+    title: 'Batería física vs batería virtual en placas solares: qué compensa en España',
+    shortTitle: 'Batería física vs virtual',
+    description:
+      'Comparamos el coste, el autoconsumo real y la amortización de añadir baterías de litio frente a usar una batería virtual con tu comercializadora.',
+    readTime: '5 min',
+    updatedAt: '2026-12-24',
+    relatedRoomId: 'lavadero',
+    relatedApplianceSlugs: ['lavadora', 'lavavajillas', 'cargador-coche-electrico-wallbox'],
+    sections: [
+      {
+        heading: 'Diferencia clave entre ambas opciones',
+        paragraphs: [
+          'La batería física almacena los kWh reales en tu casa (subiendo tu autoconsumo directo del ~40 % hasta el 70–80 %) y requiere inversión inicial.',
+          'La batería virtual no almacena electricidad físicamente: convierte tus excedentes en un saldo en euros que tu comercializadora descuenta de futuras facturas.',
+        ],
+      },
+      {
+        heading: 'Cuándo elegir cada una',
+        paragraphs: ['Depende de tus hábitos diurnos y del precio del kWh nocturno:'],
+        bullets: [
+          'Batería virtual: ideal para presupuestos ajustados y hogares con consumo repartido.',
+          'Batería física: útil si consumes mucho de noche, quieres mayor independencia energética o encuentras buenas ayudas.',
+        ],
+      },
+    ],
+    faqs: [
+      {
+        question: '¿Qué capacidad de batería física suele instalarse?',
+        answer:
+          'En viviendas unifamiliares españolas, lo más habitual es empezar con 5 kWh o 10 kWh.',
+      },
+    ],
+  },
+  {
+    slug: 'subvenciones-ibi-irpf-placas-solares',
+    title: 'Bonificación IBI y deducción IRPF por placas solares en España (guía práctica)',
+    shortTitle: 'IBI e IRPF placas solares',
+    description:
+      'Cómo funcionan los descuentos municipales en el IBI (hasta el 50 %) y las deducciones orientativas en el IRPF para reducir el plazo de amortización.',
+    readTime: '5 min',
+    updatedAt: '2026-12-24',
+    relatedRoomId: 'cocina',
+    relatedApplianceSlugs: ['horno-electrico', 'aire-acondicionado-split'],
+    sections: [
+      {
+        heading: 'Bonificación municipal en el IBI',
+        paragraphs: [
+          'Muchos ayuntamientos españoles ofrecen rebajas de entre el 30 % y el 50 % en el recibo anual del IBI durante 3 a 5 años tras legalizar el autoconsumo. Consulta siempre la ordenanza fiscal vigente de tu municipio.',
+        ],
+      },
+      {
+        heading: 'Deducción estatal en IRPF (orientativa)',
+        paragraphs: [
+          'Las deducciones de IRPF por obras de mejora energética (20 %, 40 % o 60 %) exigen cumplir requisitos técnicos estrictos como certificados de eficiencia energética antes y después de la instalación y estar dentro de los plazos legales prorrogados.',
+        ],
+      },
+    ],
+    faqs: [
+      {
+        question: '¿Son iguales las bonificaciones IBI en todas las provincias?',
+        answer:
+          'No. Dependen de cada ayuntamiento, por eso nuestro simulador permite editar el porcentaje y años exactos de tu localidad.',
+      },
+    ],
+  },
+  {
+    slug: 'como-funciona-la-aerotermia-scop',
+    title: 'Cómo funciona la aerotermia y qué significa el SCOP en tu factura',
+    shortTitle: 'Aerotermia y SCOP explicados',
+    description:
+      'Aprende qué es el SCOP, por qué el suelo radiante rinde mejor que los radiadores y cuándo ahorra más frente a gas natural o gasoil.',
+    readTime: '6 min',
+    updatedAt: '2026-12-24',
+    relatedRoomId: 'bano',
+    relatedApplianceSlugs: ['aerotermia-acs-bomba-calor', 'termo-electrico-80l', 'radiador-electrico'],
+    sections: [
+      {
+        heading: 'Multiplicar cada kWh eléctrico por 3 o 4',
+        paragraphs: [
+          'Una bomba de calor aerotérmica no genera calor por resistencia: extrae energía térmica del aire exterior (incluso en días fríos) y la transfiere a tu vivienda.',
+          'El SCOP mide el rendimiento medio estacional. Un SCOP de 4,0 significa que por cada 1 kWh de electricidad pagada obtienes 4 kWh de calor útil.',
+        ],
+      },
+      {
+        heading: 'La sinergia con placas solares',
+        paragraphs: [
+          'Combinar fotovoltaica + aerotermia permite alimentar parte del calentamiento de agua y calefacción diurna con energía gratuita del tejado, acortando años la amortización global.',
+        ],
+      },
+    ],
+    faqs: [
+      {
+        question: '¿Sirve la aerotermia en provincias frías como Ávila, León o Burgos?',
+        answer:
+          'Sí, aunque el SCOP baja ligeramente en zona climática CTE E frente a la costa mediterránea; aun así suele ahorrar mucho frente a gasoil o radiadores eléctricos.',
+      },
+    ],
+  },
 ];
 
 export function getGuideBySlug(slug: string): GuideDef | undefined {

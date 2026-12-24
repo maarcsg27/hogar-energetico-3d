@@ -1,0 +1,197 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { SolarPanel } from '../../components/ui/SolarPanel';
+import { PROVINCES, PVGIS_METADATA } from '../../data/provinces';
+import { calculateSolar, getDefaultSolarInput } from '../../lib/solar-engine';
+import { formatEur, formatKwh } from '../../lib/format';
+import { SITE_CONFIG } from '../../config/site';
+import type { ProvinceSolarData } from '../../lib/types';
+
+export function getStaticPaths() {
+  return PROVINCES.map((province) => ({
+    params: { provincia: province.slug },
+    props: { province },
+  }));
+}
+
+const { province } = Astro.props as { province: ProvinceSolarData };
+const baseInput = getDefaultSolarInput(province);
+
+const sizeRows = [6, 10, 14].map((panelCount) => {
+  const res = calculateSolar({ ...baseInput, panelCount }, province);
+  return { panelCount, res };
+});
+
+const MONTHS = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
+const sample8 = calculateSolar(baseInput, province);
+
+const faqs = [
+  {
+    question: `¿Cuántos kWh produce una placa solar en ${province.name}?`,
+    answer: `Con orientación Sur óptima e inclinación de 30°, cada kWp instalado en ${province.name} genera aproximadamente ${province.annualKwhPerKwp} kWh al año (${PVGIS_METADATA.source}).`,
+  },
+  {
+    question: `¿Cuánto se tarda en amortizar placas solares en ${province.name}?`,
+    answer: `Para una instalación típica de 8 paneles (3,6 kWp) con bonificación IBI orientativa del ${province.defaultIbiBonusPct} % durante 3 años y deducción IRPF del 20 %, el plazo de amortización ronda los ${sample8.paybackYears.toFixed(1).replace('.', ',')} años.`,
+  },
+  {
+    question: `¿Hay bonificación de IBI por placas solares en ${province.name}?`,
+    answer: `Muchos municipios de ${province.community} aplican bonificaciones municipales en el IBI de hasta el 50 % durante 3 a 5 años. Comprueba siempre la ordenanza vigente de tu ayuntamiento y ajústala en el simulador.`,
+  },
+  {
+    question: `¿Conviene combinar placas solares con aerotermia en ${province.name}?`,
+    answer: `Sí: la zona climática CTE ${province.climateZone} de ${province.name} permite aprovechar parte de la producción diurna para calentar agua (ACS) y climatización con bomba de calor.`,
+  },
+];
+
+const neighbors = PROVINCES.filter((p) => p.slug !== province.slug && p.community === province.community).slice(0, 4);
+const topOthers = neighbors.length > 0 ? neighbors : PROVINCES.slice(0, 4).filter((p) => p.slug !== province.slug);
+
+const jsonLd = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'WebApplication',
+    name: `Calculadora de placas solares en ${province.name}`,
+    url: `${SITE_CONFIG.siteUrl}/placas-solares/${province.slug}`,
+    applicationCategory: 'UtilityApplication',
+    operatingSystem: 'All',
+    inLanguage: 'es-ES',
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: faqs.map((faq) => ({
+      '@type': 'Question',
+      name: faq.question,
+      acceptedAnswer: { '@type': 'Answer', text: faq.answer },
+    })),
+  },
+];
+---
+
+<BaseLayout
+  title={`Placas solares en ${province.name}: producción, ahorro y amortización 3D`}
+  description={`Simula cuántas placas solares necesitas en ${province.name} (${province.annualKwhPerKwp} kWh/kWp·año): ahorro anual, bonificación IBI, IRPF y amortización sin registro.`}
+  canonicalPath={`/placas-solares/${province.slug}`}
+  jsonLd={jsonLd}
+>
+  <nav class="text-xs text-[#6B7280] mb-3 flex flex-wrap items-center gap-1.5">
+    <a href="/" class="hover:text-[#10B981]">Inicio</a>
+    <span>/</span>
+    <a href="/placas-solares" class="hover:text-[#10B981]">Placas solares</a>
+    <span>/</span>
+    <span class="text-[#1F2937] font-semibold">{province.name}</span>
+  </nav>
+
+  <section class="mb-5">
+    <h1 class="text-2xl sm:text-3xl font-extrabold text-[#1F2937]">
+      Placas solares en {province.name}: producción, ahorro y amortización 3D
+    </h1>
+    <p class="text-sm sm:text-base text-[#6B7280] mt-1.5 max-w-3xl">
+      En <strong class="text-[#1F2937]">{province.name}</strong> ({province.community}, zona CTE{' '}
+      {province.climateZone}), 1 kWp orientado al Sur genera en torno a{' '}
+      <strong class="text-[#F59E0B]">{province.annualKwhPerKwp} kWh/año</strong>. Configura tu
+      tejado en 3D sin formularios de teléfono ni correo.
+    </p>
+  </section>
+
+  <SolarPanel client:idle initialProvinceSlug={province.slug} initialTab="solar" />
+
+  <!-- Tabla de tamaños típicos -->
+  <section class="mt-12">
+    <h2 class="text-xl font-extrabold text-[#1F2937] mb-3">
+      Estimación por tamaño de instalación en {province.name} (paneles 450 W)
+    </h2>
+    <div class="card-warm overflow-x-auto">
+      <table class="w-full text-left text-xs sm:text-sm">
+        <thead class="bg-[#FAF7F2] border-b border-[#E7E1D8] text-[#6B7280]">
+          <tr>
+            <th class="py-3 px-4 font-bold">Nº paneles</th>
+            <th class="py-3 px-3 font-bold text-right">Potencia</th>
+            <th class="py-3 px-3 font-bold text-right">Producción / año</th>
+            <th class="py-3 px-3 font-bold text-right">Ahorro / año</th>
+            <th class="py-3 px-3 font-bold text-right">Coste neto est.</th>
+            <th class="py-3 px-4 font-bold text-right">Amortización</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-[#E7E1D8]">
+          {sizeRows.map(({ panelCount, res }) => (
+            <tr class="hover:bg-[#FAF7F2]/70 transition">
+              <td class="py-3 px-4 font-bold text-[#1F2937]">{panelCount} placas</td>
+              <td class="py-3 px-3 text-right tabular-nums">{res.peakPowerKwp.toFixed(1).replace('.', ',')} kWp</td>
+              <td class="py-3 px-3 text-right tabular-nums">{formatKwh(res.annualProductionKwh, 0)}</td>
+              <td class="py-3 px-3 text-right font-bold text-[#059669] tabular-nums">{formatEur(res.annualSavingsEur, 0)}</td>
+              <td class="py-3 px-3 text-right tabular-nums">{formatEur(res.netCostMidEur, 0)}</td>
+              <td class="py-3 px-4 text-right font-bold text-[#1F2937] tabular-nums">{res.paybackYears.toFixed(1).replace('.', ',')} años</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- Producción mensual por kWp -->
+  <section class="mt-10">
+    <h2 class="text-lg font-extrabold text-[#1F2937] mb-3">
+      Producción solar mensual por cada 1 kWp en {province.name}
+    </h2>
+    <div class="grid grid-cols-3 sm:grid-cols-6 lg:grid-cols-12 gap-2">
+      {MONTHS.map((m, i) => (
+        <div class="card-warm p-2.5 text-center">
+          <p class="text-[10px] font-bold text-[#6B7280] uppercase">{m}</p>
+          <p class="text-xs font-extrabold text-[#1F2937] tabular-nums mt-0.5">
+            {province.monthlyKwhPerKwp[i]}
+          </p>
+        </div>
+      ))}
+    </div>
+    <p class="text-[11px] text-[#6B7280] mt-2">
+      Unidades: kWh/kWp·mes. Fuente: {PVGIS_METADATA.source} ({PVGIS_METADATA.generatedAt}).
+    </p>
+  </section>
+
+  <!-- Enlace cruzado Aerotermia + provincias vecinas -->
+  <section class="mt-10 grid grid-cols-1 md:grid-cols-2 gap-4">
+    <a
+      href={`/aerotermia/${province.slug}`}
+      class="card-warm p-5 bg-[#ECFDF5]/60 border-[#10B981]/40 hover:border-[#10B981] transition block"
+    >
+      <span class="text-xs font-bold uppercase text-[#047857]">Sinergia renovable</span>
+      <h3 class="text-base font-extrabold text-[#065F46] mt-1">
+        Calcula la aerotermia en {province.name} (CTE zona {province.climateZone})
+      </h3>
+      <span class="text-xs font-bold text-[#059669] mt-2 inline-block">Abrir simulador de aerotermia →</span>
+    </a>
+
+    <div class="card-warm p-5">
+      <h3 class="text-sm font-extrabold text-[#1F2937] mb-2">Provincias cercanas</h3>
+      <div class="flex flex-wrap gap-2">
+        {topOthers.map((p) => (
+          <a
+            href={`/placas-solares/${p.slug}`}
+            class="px-3 py-1.5 rounded-xl bg-[#FAF7F2] border border-[#E7E1D8] hover:border-[#10B981] text-xs font-semibold text-[#1F2937]"
+          >
+            {p.name}
+          </a>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <section class="mt-10">
+    <h2 class="text-xl font-extrabold text-[#1F2937] mb-3">
+      Preguntas frecuentes sobre placas solares en {province.name}
+    </h2>
+    <div class="flex flex-col gap-3">
+      {faqs.map((faq) => (
+        <details class="card-warm p-4 group">
+          <summary class="font-bold text-sm text-[#1F2937] cursor-pointer list-none flex items-center justify-between gap-2">
+            <span>{faq.question}</span>
+            <span class="text-[#10B981] font-bold group-open:rotate-45 transition-transform">+</span>
+          </summary>
+          <p class="text-sm text-[#6B7280] mt-2 leading-relaxed">{faq.answer}</p>
+        </details>
+      ))}
+    </div>
+  </section>
+</BaseLayout>

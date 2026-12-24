@@ -1,0 +1,85 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { SolarPanel } from '../../components/ui/SolarPanel';
+import { PROVINCES } from '../../data/provinces';
+import { calculateAerotermia, getDefaultAerotermiaInput } from '../../lib/aerotermia-engine';
+import { formatEur } from '../../lib/format';
+import { SITE_CONFIG } from '../../config/site';
+
+const rows = PROVINCES.map((prov) => {
+  const res = calculateAerotermia(getDefaultAerotermiaInput(prov), prov);
+  return { prov, res };
+});
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'WebApplication',
+  name: `Calculadora de aerotermia en España (52 provincias) — ${SITE_CONFIG.brandName}`,
+  url: `${SITE_CONFIG.siteUrl}/aerotermia`,
+  applicationCategory: 'UtilityApplication',
+  operatingSystem: 'All',
+  inLanguage: 'es-ES',
+};
+---
+
+<BaseLayout
+  title="Calculadora de aerotermia en España 3D (52 provincias) | Hogar Energético 3D"
+  description="Calcula el ahorro anual de instalar aerotermia frente a gas natural, gasoil o radiadores eléctricos en las 52 provincias españolas según su zona climática CTE."
+  canonicalPath="/aerotermia"
+  jsonLd={jsonLd}
+>
+  <nav class="text-xs text-[#6B7280] mb-3 flex items-center gap-1.5">
+    <a href="/" class="hover:text-[#10B981]">Inicio</a>
+    <span>/</span>
+    <span class="text-[#1F2937] font-semibold">Aerotermia</span>
+  </nav>
+
+  <section class="mb-5">
+    <h1 class="text-2xl sm:text-4xl font-extrabold text-[#1F2937]">
+      Simulador 3D de aerotermia por provincia en España
+    </h1>
+    <p class="text-sm sm:text-base text-[#6B7280] mt-1.5 max-w-3xl">
+      Compara el consumo real de una bomba de calor aerotérmica frente a gas natural, gasoil o
+      radiadores eléctricos según tu zona climática del Código Técnico (CTE A–E).
+    </p>
+  </section>
+
+  <SolarPanel client:idle initialProvinceSlug="madrid" initialTab="aerotermia" />
+
+  <section class="mt-12">
+    <h2 class="text-xl sm:text-2xl font-extrabold text-[#1F2937] mb-3">
+      Comparativa de aerotermia en las 52 provincias (vivienda 120 m², suelo radiante)
+    </h2>
+
+    <div class="card-warm overflow-x-auto max-h-[580px] overflow-y-auto scrollbar-thin">
+      <table class="w-full text-left text-xs sm:text-sm">
+        <thead class="bg-[#FAF7F2] border-b border-[#E7E1D8] text-[#6B7280] sticky top-0">
+          <tr>
+            <th class="py-3 px-4 font-bold">Provincia</th>
+            <th class="py-3 px-3 font-bold text-center">Zona CTE</th>
+            <th class="py-3 px-3 font-bold text-right">SCOP</th>
+            <th class="py-3 px-3 font-bold text-right">Gas natural / año</th>
+            <th class="py-3 px-3 font-bold text-right">Aerotermia / año</th>
+            <th class="py-3 px-4 font-bold text-right">Ahorro / año</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-[#E7E1D8]">
+          {rows.map(({ prov, res }) => (
+            <tr class="hover:bg-[#FAF7F2]/70 transition">
+              <td class="py-2.5 px-4 font-semibold text-[#1F2937]">
+                <a href={`/aerotermia/${prov.slug}`} class="hover:text-[#059669] hover:underline">
+                  {prov.name}
+                </a>
+              </td>
+              <td class="py-2.5 px-3 text-center font-bold text-[#F97316]">{prov.climateZone}</td>
+              <td class="py-2.5 px-3 text-right tabular-nums">{res.scop.toFixed(2).replace('.', ',')}</td>
+              <td class="py-2.5 px-3 text-right tabular-nums text-[#6B7280]">{formatEur(res.currentSystemAnnualCostEur, 0)}</td>
+              <td class="py-2.5 px-3 text-right tabular-nums font-bold text-[#1F2937]">{formatEur(res.aerotermiaAnnualCostEur, 0)}</td>
+              <td class="py-2.5 px-4 text-right tabular-nums font-bold text-[#059669]">{formatEur(Math.max(0, res.annualSavingsEur), 0)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  </section>
+</BaseLayout>

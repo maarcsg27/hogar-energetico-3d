@@ -1,0 +1,177 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { SolarPanel } from '../../components/ui/SolarPanel';
+import { PROVINCES } from '../../data/provinces';
+import { calculateAerotermia, getDefaultAerotermiaInput } from '../../lib/aerotermia-engine';
+import { formatEur, formatKwh } from '../../lib/format';
+import { SITE_CONFIG } from '../../config/site';
+import type { ProvinceSolarData } from '../../lib/types';
+
+export function getStaticPaths() {
+  return PROVINCES.map((province) => ({
+    params: { provincia: province.slug },
+    props: { province },
+  }));
+}
+
+const { province } = Astro.props as { province: ProvinceSolarData };
+const baseInput = getDefaultAerotermiaInput(province);
+
+const sizeRows = [80, 120, 160].map((areaM2) => {
+  const gas = calculateAerotermia({ ...baseInput, areaM2, currentSystem: 'gas_natural' }, province);
+  const oil = calculateAerotermia({ ...baseInput, areaM2, currentSystem: 'gasoil' }, province);
+  const elec = calculateAerotermia({ ...baseInput, areaM2, currentSystem: 'radiadores_electricos' }, province);
+  return { areaM2, gas, oil, elec };
+});
+
+const sample120 = sizeRows[1].gas;
+
+const faqs = [
+  {
+    question: `¿Qué zona climática CTE tiene ${province.name}?`,
+    answer: `${province.name} se encuentra en zona climática invernal CTE ${province.climateZone}. Esto determina la demanda térmica anual orientativa de calefacción y el rendimiento estacional (SCOP) de la bomba de calor.`,
+  },
+  {
+    question: `¿Cuánto ahorra la aerotermia frente al gas natural en ${province.name}?`,
+    answer: `Para una vivienda media de 120 m² con suelo radiante y ACS, el ahorro orientativo frente a gas natural ronda los ${formatEur(Math.max(0, sample120.annualSavingsEur), 0)} al año (y bastante más frente a gasoil o radiadores eléctricos).`,
+  },
+  {
+    question: `¿Qué SCOP alcanza la aerotermia en ${province.name}?`,
+    answer: `Con suelo radiante se estima un SCOP cercano a ${sample120.scop.toFixed(2).replace('.', ',')}, mientras que con radiadores de baja temperatura suele situarse algo por debajo.`,
+  },
+  {
+    question: `¿Conviene combinar aerotermia con placas solares en ${province.name}?`,
+    answer: `Sí: con ${province.annualKwhPerKwp} kWh/kWp·año de potencial solar, añadir fotovoltaica en el tejado reduce aún más el recibo anual de calefacción y ACS.`,
+  },
+];
+
+const neighbors = PROVINCES.filter((p) => p.slug !== province.slug && p.community === province.community).slice(0, 4);
+const topOthers = neighbors.length > 0 ? neighbors : PROVINCES.slice(0, 4).filter((p) => p.slug !== province.slug);
+
+const jsonLd = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'WebApplication',
+    name: `Calculadora de aerotermia en ${province.name}`,
+    url: `${SITE_CONFIG.siteUrl}/aerotermia/${province.slug}`,
+    applicationCategory: 'UtilityApplication',
+    operatingSystem: 'All',
+    inLanguage: 'es-ES',
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: faqs.map((faq) => ({
+      '@type': 'Question',
+      name: faq.question,
+      acceptedAnswer: { '@type': 'Answer', text: faq.answer },
+    })),
+  },
+];
+---
+
+<BaseLayout
+  title={`Aerotermia en ${province.name}: ahorro frente a gas, SCOP y amortización 3D`}
+  description={`Calcula cuánto ahorras con aerotermia en ${province.name} (zona CTE ${province.climateZone}) frente a gas natural, gasoil o radiadores eléctricos en un simulador 3D.`}
+  canonicalPath={`/aerotermia/${province.slug}`}
+  jsonLd={jsonLd}
+>
+  <nav class="text-xs text-[#6B7280] mb-3 flex flex-wrap items-center gap-1.5">
+    <a href="/" class="hover:text-[#10B981]">Inicio</a>
+    <span>/</span>
+    <a href="/aerotermia" class="hover:text-[#10B981]">Aerotermia</a>
+    <span>/</span>
+    <span class="text-[#1F2937] font-semibold">{province.name}</span>
+  </nav>
+
+  <section class="mb-5">
+    <h1 class="text-2xl sm:text-3xl font-extrabold text-[#1F2937]">
+      Aerotermia en {province.name}: ahorro frente a gas y amortización 3D
+    </h1>
+    <p class="text-sm sm:text-base text-[#6B7280] mt-1.5 max-w-3xl">
+      En <strong class="text-[#1F2937]">{province.name}</strong> (zona climática CTE{' '}
+      <strong class="text-[#F97316]">{province.climateZone}</strong>), una bomba de calor con suelo
+      radiante alcanza un SCOP estimado de{' '}
+      <strong class="text-[#059669]">{sample120.scop.toFixed(2).replace('.', ',')}</strong>. Ajusta
+      tu vivienda y combínala con placas solares.
+    </p>
+  </section>
+
+  <SolarPanel client:idle initialProvinceSlug={province.slug} initialTab="aerotermia" />
+
+  <section class="mt-12">
+    <h2 class="text-xl font-extrabold text-[#1F2937] mb-3">
+      Comparativa anual de calefacción + ACS en {province.name}
+    </h2>
+    <div class="card-warm overflow-x-auto">
+      <table class="w-full text-left text-xs sm:text-sm">
+        <thead class="bg-[#FAF7F2] border-b border-[#E7E1D8] text-[#6B7280]">
+          <tr>
+            <th class="py-3 px-4 font-bold">Vivienda</th>
+            <th class="py-3 px-3 font-bold text-right">Demanda</th>
+            <th class="py-3 px-3 font-bold text-right">Gas natural</th>
+            <th class="py-3 px-3 font-bold text-right">Gasoil</th>
+            <th class="py-3 px-3 font-bold text-right">Radiadores elec.</th>
+            <th class="py-3 px-4 font-bold text-right">Aerotermia</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-[#E7E1D8]">
+          {sizeRows.map(({ areaM2, gas, oil, elec }) => (
+            <tr class="hover:bg-[#FAF7F2]/70 transition">
+              <td class="py-3 px-4 font-bold text-[#1F2937]">{areaM2} m²</td>
+              <td class="py-3 px-3 text-right tabular-nums text-[#6B7280]">{formatKwh(gas.thermalDemandKwhYear, 0)}</td>
+              <td class="py-3 px-3 text-right tabular-nums">{formatEur(gas.currentSystemAnnualCostEur, 0)}/año</td>
+              <td class="py-3 px-3 text-right tabular-nums">{formatEur(oil.currentSystemAnnualCostEur, 0)}/año</td>
+              <td class="py-3 px-3 text-right tabular-nums text-[#F43F5E]">{formatEur(elec.currentSystemAnnualCostEur, 0)}/año</td>
+              <td class="py-3 px-4 text-right font-bold text-[#059669] tabular-nums">{formatEur(gas.aerotermiaAnnualCostEur, 0)}/año</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="mt-10 grid grid-cols-1 md:grid-cols-2 gap-4">
+    <a
+      href={`/placas-solares/${province.slug}`}
+      class="card-warm p-5 bg-[#FEF3C7]/60 border-[#F59E0B]/40 hover:border-[#F59E0B] transition block"
+    >
+      <span class="text-xs font-bold uppercase text-[#92400E]">Autoconsumo solar</span>
+      <h3 class="text-base font-extrabold text-[#78350F] mt-1">
+        Placas solares en {province.name} ({province.annualKwhPerKwp} kWh/kWp·año)
+      </h3>
+      <span class="text-xs font-bold text-[#B45309] mt-2 inline-block">Abrir simulador solar →</span>
+    </a>
+
+    <div class="card-warm p-5">
+      <h3 class="text-sm font-extrabold text-[#1F2937] mb-2">Provincias cercanas</h3>
+      <div class="flex flex-wrap gap-2">
+        {topOthers.map((p) => (
+          <a
+            href={`/aerotermia/${p.slug}`}
+            class="px-3 py-1.5 rounded-xl bg-[#FAF7F2] border border-[#E7E1D8] hover:border-[#10B981] text-xs font-semibold text-[#1F2937]"
+          >
+            {p.name}
+          </a>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <section class="mt-10">
+    <h2 class="text-xl font-extrabold text-[#1F2937] mb-3">
+      Preguntas frecuentes sobre aerotermia en {province.name}
+    </h2>
+    <div class="flex flex-col gap-3">
+      {faqs.map((faq) => (
+        <details class="card-warm p-4 group">
+          <summary class="font-bold text-sm text-[#1F2937] cursor-pointer list-none flex items-center justify-between gap-2">
+            <span>{faq.question}</span>
+            <span class="text-[#10B981] font-bold group-open:rotate-45 transition-transform">+</span>
+          </summary>
+          <p class="text-sm text-[#6B7280] mt-2 leading-relaxed">{faq.answer}</p>
+        </details>
+      ))}
+    </div>
+  </section>
+</BaseLayout>

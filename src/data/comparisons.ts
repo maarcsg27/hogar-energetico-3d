@@ -734,6 +734,107 @@ export const COMPARISONS: ComparisonDef[] = [
       },
     ],
   },
+  {
+    slug: 'frigorifico-clase-a-vs-g',
+    title: 'Frigorífico combi clase A vs clase G: cuánto ahorras en 10 años',
+    shortTitle: 'Frigorífico clase A vs G',
+    description:
+      'Calcula el ahorro real al sustituir una nevera antigua de etiqueta G por un frigorífico combi moderno clase A funcionando las 24 horas.',
+    roomId: 'cocina',
+    applianceAId: 'frigo-combi',
+    applianceBId: 'frigo-combi',
+    overrideA: { label: 'Frigo antiguo (Clase G)', energyClass: 'G', hoursPerDay: 24, daysPerWeek: 7 },
+    overrideB: { label: 'Frigo nuevo (Clase A)', energyClass: 'A', hoursPerDay: 24, daysPerWeek: 7 },
+    upgradeCostEur: 620,
+    verdict:
+      'Al trabajar 8.760 horas al año, pasar de un frigorífico antiguo clase G a un clase A reduce casi a la mitad su gasto eléctrico y ahorra cientos de euros en su vida útil.',
+    keyTakeaways: [
+      'Factor eficiencia: clase A (0,72) frente a clase G (1,40).',
+      'Mantén el congelador sin escarcha para conservar el ahorro.',
+    ],
+    faqs: [
+      {
+        question: '¿Compensa jubilar una nevera que aún funciona?',
+        answer:
+          'Si tiene más de 12–15 años y las gomas no cierran bien, el ahorro anual suele justificar el cambio.',
+      },
+    ],
+  },
+  {
+    slug: 'aire-acondicionado-dormitorio-vs-radiador-dormitorio',
+    title: 'A/C Split dormitorio vs Radiador eléctrico dormitorio',
+    shortTitle: 'A/C dormit. vs Radiador',
+    description:
+      'Compara cuánto cuesta climatizar una habitación de 12 m² con un split inverter frente a un radiador eléctrico portátil.',
+    roomId: 'despacho',
+    applianceAId: 'radiador-dormitorio',
+    applianceBId: 'ac-dormitorio',
+    overrideA: { hoursPerDay: 5, daysPerWeek: 7, period: 'punta' },
+    overrideB: { hoursPerDay: 5, daysPerWeek: 7, period: 'punta' },
+    upgradeCostEur: 750,
+    verdict:
+      'El split inverter de dormitorio gasta menos de la mitad que un radiador eléctrico para calentar la misma estancia y además te refrigera en verano.',
+    keyTakeaways: [
+      'Si teletrabajas en esa habitación, el ahorro se multiplica todo el invierno.',
+    ],
+    faqs: [
+      {
+        question: '¿Hace mucho ruido un split en el dormitorio?',
+        answer:
+          'Los modelos modernos en modo Sleep/Quiet rondan los 19–21 dB, apenas perceptibles.',
+      },
+    ],
+  },
+  {
+    slug: 'toallero-electrico-vs-radiador-de-aceite',
+    title: 'Toallero eléctrico vs Radiador de aceite: comparativa de consumo',
+    shortTitle: 'Toallero vs Radiador aceite',
+    description:
+      'Descubre qué opción consume menos electricidad para mantener el baño agradable y secar toallas en invierno.',
+    roomId: 'bano',
+    applianceAId: 'radiador-aceite',
+    applianceBId: 'toallero-electrico',
+    overrideA: { hoursPerDay: 3, daysPerWeek: 7 },
+    overrideB: { hoursPerDay: 3, daysPerWeek: 7 },
+    upgradeCostEur: 160,
+    verdict:
+      'El toallero eléctrico de 500 W utiliza mucha menos potencia que un radiador de aceite de 1.500 W y además seca las toallas sin ocupar suelo.',
+    keyTakeaways: [
+      'Ideal para baños pequeños con temporizador de 1–2 horas.',
+    ],
+    faqs: [
+      {
+        question: '¿El toallero calienta un baño grande?',
+        answer:
+          'Sirve como apoyo y secatoallas; en baños grandes sin calefacción central conviene apoyo extra puntual.',
+      },
+    ],
+  },
+  {
+    slug: 'extractor-bano-vs-deshumidificador',
+    title: 'Extractor de baño vs Deshumidificador: qué gasta menos contra la humedad',
+    shortTitle: 'Extractor vs Deshumidificador',
+    description:
+      'Comparativa de coste mensual para evitar condensación y moho en baños interiores o lavaderos.',
+    roomId: 'bano',
+    applianceAId: 'deshumidificador',
+    applianceBId: 'extractor-bano',
+    overrideA: { hoursPerDay: 3, daysPerWeek: 7 },
+    overrideB: { hoursPerDay: 2, daysPerWeek: 7 },
+    upgradeCostEur: 45,
+    verdict:
+      'Para extraer el vapor tras la ducha, el extractor de 30 W cuesta céntimos al mes frente al consumo bastante mayor de un deshumidificador de compresor.',
+    keyTakeaways: [
+      'Reserva el deshumidificador para estancias cerradas con humedad persistente o secado de ropa.',
+    ],
+    faqs: [
+      {
+        question: '¿Es mejor un extractor con sensor de humedad?',
+        answer:
+          'Sí, se enciende y apaga automáticamente cuando la humedad relativa vuelve al nivel normal.',
+      },
+    ],
+  },
 ];
 
 export function getComparisonBySlug(slug: string): ComparisonDef | undefined {

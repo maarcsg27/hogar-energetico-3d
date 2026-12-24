@@ -79,12 +79,15 @@ const jsonLdItems = jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [];
           <a href="/estancias/cocina" class="text-[#1F2937] hover:text-[#10B981] transition">
             Estancias
           </a>
-          <a href="/comparativas" class="text-[#1F2937] hover:text-[#10B981] transition">
+          <a href="/comparativas" class="text-[#1F2937] hover:text-[#10B981] transition hidden sm:inline">
             Comparativas
+          </a>
+          <a href="/placas-solares" class="text-[#059669] hover:text-[#047857] transition">
+            Solar y Aerotermia
           </a>
           <a
             href="/guias/tarifa-20td-como-funciona"
-            class="text-[#1F2937] hover:text-[#10B981] transition hidden sm:inline"
+            class="text-[#1F2937] hover:text-[#10B981] transition hidden md:inline"
           >
             Guías
           </a>
@@ -109,8 +112,8 @@ const jsonLdItems = jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [];
           <div>
             <p class="font-extrabold text-[#1F2937]">Hogar Energético 3D</p>
             <p class="text-xs text-[#6B7280] mt-2 leading-relaxed">
-              Herramienta interactiva gratuita con 5 estancias, 60 electrodomésticos y 26 duelos
-              para estimar tu factura de la luz en España con PVPC / 2.0TD.
+              Herramienta interactiva gratuita con 6 vistas 3D, 60 electrodomésticos, 30 duelos y
+              simuladores de placas solares y aerotermia en las 52 provincias españolas.
             </p>
           </div>
 
@@ -122,17 +125,18 @@ const jsonLdItems = jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [];
               <li><a href="/estancias/bano" class="hover:text-[#10B981]">Baño 3D</a></li>
               <li><a href="/estancias/dormitorio-despacho" class="hover:text-[#10B981]">Dormitorio / Despacho 3D</a></li>
               <li><a href="/estancias/lavadero-garaje" class="hover:text-[#10B981]">Lavadero / Garaje 3D</a></li>
+              <li><a href="/estancias/exterior-tejado" class="hover:text-[#10B981] font-semibold">Exterior / Tejado 3D</a></li>
             </ul>
           </div>
 
           <div>
-            <p class="font-bold text-[#1F2937] mb-2 text-xs uppercase tracking-wider">Comparativas y guías</p>
+            <p class="font-bold text-[#1F2937] mb-2 text-xs uppercase tracking-wider">Renovables y comparativas</p>
             <ul class="space-y-1.5 text-xs text-[#6B7280]">
-              <li><a href="/comparativas" class="hover:text-[#10B981] font-semibold">Todas las comparativas (26)</a></li>
-              <li><a href="/guias/tarifa-20td-como-funciona" class="hover:text-[#10B981]">Tarifa 2.0TD explicada</a></li>
-              <li><a href="/guias/cargar-coche-electrico-casa-wallbox" class="hover:text-[#10B981]">Cargar coche eléctrico (Wallbox)</a></li>
-              <li><a href="/guias/termo-electrico-vs-aerotermia-acs" class="hover:text-[#10B981]">Termo vs Aerotermia ACS</a></li>
-              <li><a href="/guias/trucos-bajar-factura-luz" class="hover:text-[#10B981]">Trucos para bajar la factura</a></li>
+              <li><a href="/placas-solares" class="hover:text-[#10B981] font-semibold">Placas solares (52 provincias)</a></li>
+              <li><a href="/aerotermia" class="hover:text-[#10B981] font-semibold">Aerotermia (52 provincias)</a></li>
+              <li><a href="/comparativas" class="hover:text-[#10B981]">Todas las comparativas (30)</a></li>
+              <li><a href="/guias/cuantas-placas-solares-necesito-espana" class="hover:text-[#10B981]">Cuántas placas solares necesito</a></li>
+              <li><a href="/guias/como-funciona-la-aerotermia-scop" class="hover:text-[#10B981]">Aerotermia y SCOP explicados</a></li>
             </ul>
           </div>
 

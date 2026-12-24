@@ -43,8 +43,8 @@ describe('catalog & comparisons integrity (Fase 2)', () => {
     }
   });
 
-  it('validates all 26 comparisons reference existing appliances and calculate positive savings', () => {
-    expect(COMPARISONS.length).toBe(26);
+  it('validates all 30 comparisons reference existing appliances and calculate positive savings', () => {
+    expect(COMPARISONS.length).toBe(30);
     expect(new Set(COMPARISONS.map((c) => c.slug)).size).toBe(COMPARISONS.length);
 
     for (const comp of COMPARISONS) {
@@ -92,8 +92,8 @@ describe('catalog & comparisons integrity (Fase 2)', () => {
     }
   });
 
-  it('has 8 evergreen guides with unique slugs', () => {
-    expect(GUIDES.length).toBe(8);
-    expect(new Set(GUIDES.map((g) => g.slug)).size).toBe(8);
+  it('has 12 evergreen guides with unique slugs', () => {
+    expect(GUIDES.length).toBe(12);
+    expect(new Set(GUIDES.map((g) => g.slug)).size).toBe(12);
   });
 });

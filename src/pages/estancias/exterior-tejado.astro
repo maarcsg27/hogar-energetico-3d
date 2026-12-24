@@ -1,0 +1,55 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { SolarPanel } from '../../components/ui/SolarPanel';
+import { ACTIVE_ROOMS } from '../../data/rooms';
+import { SITE_CONFIG } from '../../config/site';
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'WebApplication',
+  name: `Vista Exterior y Tejado 3D — ${SITE_CONFIG.brandName}`,
+  url: `${SITE_CONFIG.siteUrl}/estancias/exterior-tejado`,
+  applicationCategory: 'UtilityApplication',
+  operatingSystem: 'All',
+  inLanguage: 'es-ES',
+};
+---
+
+<BaseLayout
+  title="Vista exterior y tejado 3D: placas solares y aerotermia | Hogar Energético 3D"
+  description="Simula tu instalación de placas solares y aerotermia en una casa unifamiliar 3D para las 52 provincias españolas con radiación, IBI, IRPF y amortización."
+  canonicalPath="/estancias/exterior-tejado"
+  jsonLd={jsonLd}
+>
+  <nav class="text-xs text-[#6B7280] mb-3 flex items-center gap-1.5">
+    <a href="/" class="hover:text-[#10B981]">Inicio</a>
+    <span>/</span>
+    <span class="text-[#1F2937] font-semibold">Exterior / Tejado 3D</span>
+  </nav>
+
+  <section class="mb-5">
+    <h1 class="text-2xl sm:text-3xl font-extrabold text-[#1F2937]">
+      Vista exterior 3D: placas solares y aerotermia
+    </h1>
+    <p class="text-sm sm:text-base text-[#6B7280] mt-1 max-w-3xl">
+      Elige tu provincia española, ajusta el número e inclinación de los paneles o combina
+      fotovoltaica con aerotermia para ver el flujo animado de energía y el ahorro anual estimado.
+    </p>
+  </section>
+
+  <SolarPanel client:idle initialProvinceSlug="madrid" initialTab="combo" />
+
+  <section class="mt-10">
+    <h2 class="text-lg font-extrabold text-[#1F2937] mb-3">Volver a las estancias interiores</h2>
+    <div class="flex flex-wrap gap-2">
+      {ACTIVE_ROOMS.map((r) => (
+        <a
+          href={`/estancias/${r.slug}`}
+          class="card-warm px-4 py-2 text-xs sm:text-sm font-semibold text-[#1F2937] hover:border-[#10B981] transition"
+        >
+          {r.name} →
+        </a>
+      ))}
+    </div>
+  </section>
+</BaseLayout>

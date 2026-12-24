@@ -132,6 +132,60 @@ const jsonLd = [
     </div>
   </section>
 
+  <!-- Showcase Exterior / Tejado 3D: Placas Solares + Aerotermia -->
+  <section class="mt-12 card-warm p-5 sm:p-7 bg-gradient-to-br from-[#FEF3C7]/60 via-white to-[#ECFDF5]/70 border-[#F59E0B]/40">
+    <div class="flex flex-wrap items-start justify-between gap-4">
+      <div class="max-w-2xl">
+        <span class="inline-block text-xs font-bold uppercase tracking-wider text-[#92400E] bg-[#FEF3C7] px-2.5 py-0.5 rounded-full">
+          Nuevo · Fase 3 · 52 provincias españolas
+        </span>
+        <h2 class="text-xl sm:text-2xl font-extrabold text-[#1F2937] mt-2">
+          Vista exterior 3D: placas solares y aerotermia en tu provincia
+        </h2>
+        <p class="text-sm text-[#4B5563] mt-1.5 leading-relaxed">
+          Simula paneles solares sobre tu tejado, batería física o virtual, bonificación IBI,
+          deducción IRPF y aerotermia según tu zona climática CTE sin dar teléfono ni registro.
+        </p>
+      </div>
+      <div class="flex flex-wrap gap-2">
+        <a
+          href="/estancias/exterior-tejado"
+          class="px-4 py-2.5 rounded-xl bg-[#F59E0B] hover:bg-[#D97706] text-white text-sm font-bold transition shadow-sm"
+        >
+          Abrir tejado 3D →
+        </a>
+        <a
+          href="/aerotermia"
+          class="px-4 py-2.5 rounded-xl bg-white border border-[#E7E1D8] hover:border-[#10B981] text-[#1F2937] text-sm font-bold transition"
+        >
+          Calculadora aerotermia
+        </a>
+      </div>
+    </div>
+
+    <div class="mt-5 flex flex-wrap gap-2">
+      {[
+        ['madrid', 'Madrid'],
+        ['barcelona', 'Barcelona'],
+        ['sevilla', 'Sevilla'],
+        ['valencia', 'Valencia'],
+        ['malaga', 'Málaga'],
+        ['vizcaya', 'Bilbao (Bizkaia)'],
+        ['zaragoza', 'Zaragoza'],
+        ['alicante', 'Alicante'],
+        ['murcia', 'Murcia'],
+        ['a-coruna', 'A Coruña'],
+      ].map(([slug, label]) => (
+        <a
+          href={`/placas-solares/${slug}`}
+          class="px-3 py-1.5 rounded-xl bg-white border border-[#E7E1D8] hover:border-[#F59E0B] text-xs font-semibold text-[#1F2937] transition"
+        >
+          Solar en {label}
+        </a>
+      ))}
+    </div>
+  </section>
+
   <!-- Comparativas destacadas -->
   <section class="mt-12">
     <div class="flex flex-wrap items-end justify-between gap-2 mb-4">
@@ -144,7 +198,7 @@ const jsonLd = [
         </p>
       </div>
       <a href="/comparativas" class="text-sm font-bold text-[#059669] hover:underline">
-        Ver las 26 comparativas →
+        Ver las 30 comparativas →
       </a>
     </div>
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
