@@ -1,0 +1,243 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { ComparisonPanel } from '../../components/ui/ComparisonPanel';
+import { APPLIANCE_MAP } from '../../data/appliances';
+import { COMPARISONS, type ComparisonDef } from '../../data/comparisons';
+import { getRoomById } from '../../data/rooms';
+import pvpcFallback from '../../data/pvpc-fallback.json';
+import { calculateApplianceCost, calculateUpgradePayback } from '../../lib/energy-engine';
+import { formatEur, formatMonthsToYears } from '../../lib/format';
+import { SITE_CONFIG } from '../../config/site';
+import type { TariffConfig } from '../../lib/types';
+
+export function getStaticPaths() {
+  return COMPARISONS.map((comp) => ({
+    params: { slug: comp.slug },
+    props: { comp },
+  }));
+}
+
+const { comp } = Astro.props as { comp: ComparisonDef };
+const defA = APPLIANCE_MAP[comp.applianceAId]!;
+const defB = APPLIANCE_MAP[comp.applianceBId]!;
+const room = getRoomById(comp.roomId);
+
+const defaultTariff: TariffConfig = {
+  mode: 'pvpc',
+  fixedPrice: 0.15,
+  puntaPrice: 0.24,
+  llanoPrice: 0.16,
+  vallePrice: 0.10,
+  pvpcHourly: pvpcFallback.hourly,
+  pvpcDate: pvpcFallback.date,
+  contractedPowerKw: 4.6,
+  includeTaxes: true,
+};
+
+const baseHoursA = comp.overrideA?.hoursPerDay ?? defA.defaultHoursPerDay;
+const baseHoursB = comp.overrideB?.hoursPerDay ?? defB.defaultHoursPerDay;
+const labelA = comp.overrideA?.label ?? defA.name;
+const labelB = comp.overrideB?.label ?? defB.name;
+
+const scenarios = [
+  { name: 'Uso bajo', mult: 0.6 },
+  { name: 'Uso medio', mult: 1.0 },
+  { name: 'Uso intensivo', mult: 1.5 },
+].map((sc) => {
+  const resA = calculateApplianceCost(
+    {
+      instanceId: 'a',
+      slotId: 's',
+      roomId: defA.roomId,
+      applianceId: defA.id,
+      state: 'on',
+      energyClass: comp.overrideA?.energyClass ?? defA.defaultEnergyClass,
+      hoursPerDay: Math.min(24, baseHoursA * sc.mult),
+      daysPerWeek: comp.overrideA?.daysPerWeek ?? defA.defaultDaysPerWeek,
+      period: comp.overrideA?.period ?? defA.defaultPeriod,
+      ecoMode: comp.overrideA?.ecoMode ?? false,
+    },
+    defA,
+    defaultTariff
+  );
+  const resB = calculateApplianceCost(
+    {
+      instanceId: 'b',
+      slotId: 's',
+      roomId: defB.roomId,
+      applianceId: defB.id,
+      state: 'on',
+      energyClass: comp.overrideB?.energyClass ?? defB.defaultEnergyClass,
+      hoursPerDay: Math.min(24, baseHoursB * sc.mult),
+      daysPerWeek: comp.overrideB?.daysPerWeek ?? defB.defaultDaysPerWeek,
+      period: comp.overrideB?.period ?? defB.defaultPeriod,
+      ecoMode: comp.overrideB?.ecoMode ?? false,
+    },
+    defB,
+    defaultTariff
+  );
+  return { name: sc.name, resA, resB };
+});
+
+const midA = scenarios[1].resA;
+const midB = scenarios[1].resB;
+const payback = calculateUpgradePayback(
+  Math.max(midA.costMonthEur, midB.costMonthEur),
+  Math.min(midA.costMonthEur, midB.costMonthEur),
+  comp.upgradeCostEur
+);
+
+const others = COMPARISONS.filter((c) => c.slug !== comp.slug).slice(0, 4);
+
+const jsonLd = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'WebApplication',
+    name: comp.title,
+    url: `${SITE_CONFIG.siteUrl}/comparativas/${comp.slug}`,
+    applicationCategory: 'UtilityApplication',
+    operatingSystem: 'All',
+    inLanguage: 'es-ES',
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: comp.faqs.map((faq) => ({
+      '@type': 'Question',
+      name: faq.question,
+      acceptedAnswer: { '@type': 'Answer', text: faq.answer },
+    })),
+  },
+];
+---
+
+<BaseLayout
+  title={`${comp.title} | ${SITE_CONFIG.brandName}`}
+  description={comp.description}
+  canonicalPath={`/comparativas/${comp.slug}`}
+  jsonLd={jsonLd}
+>
+  <nav class="text-xs text-[#6B7280] mb-3 flex flex-wrap items-center gap-1.5">
+    <a href="/" class="hover:text-[#10B981]">Inicio</a>
+    <span>/</span>
+    <a href="/comparativas" class="hover:text-[#10B981]">Comparativas</a>
+    <span>/</span>
+    <span class="text-[#1F2937] font-semibold">{comp.shortTitle}</span>
+  </nav>
+
+  <section class="mb-5">
+    <h1 class="text-2xl sm:text-3xl font-extrabold text-[#1F2937]">{comp.title}</h1>
+    <p class="text-sm sm:text-base text-[#6B7280] mt-1.5 max-w-3xl">{comp.description}</p>
+  </section>
+
+  <ComparisonPanel
+    client:idle
+    initialAId={comp.applianceAId}
+    initialBId={comp.applianceBId}
+    overrideA={comp.overrideA}
+    overrideB={comp.overrideB}
+    initialUpgradeCostEur={comp.upgradeCostEur}
+  />
+
+  <!-- Veredicto y tabla estática SEO -->
+  <section class="mt-10 grid grid-cols-1 lg:grid-cols-12 gap-5">
+    <div class="lg:col-span-7 card-warm p-5">
+      <h2 class="text-lg font-extrabold text-[#1F2937]">Veredicto rápido</h2>
+      <p class="text-sm text-[#374151] mt-2 leading-relaxed">{comp.verdict}</p>
+      <ul class="mt-4 space-y-1.5 text-sm text-[#374151] list-disc pl-5">
+        {comp.keyTakeaways.map((point) => (
+          <li>{point}</li>
+        ))}
+      </ul>
+      {payback && (
+        <p class="mt-4 text-xs bg-[#ECFDF5] border border-[#10B981]/30 rounded-xl p-3 text-[#065F46]">
+          Con uso medio e inversión de <strong>{formatEur(comp.upgradeCostEur, 0)}</strong>, el
+          ahorro ronda <strong>{formatEur(payback.monthlySavingEur)}/mes</strong> y la
+          amortización orientativa es de <strong>{formatMonthsToYears(payback.months)}</strong>.
+        </p>
+      )}
+    </div>
+
+    <div class="lg:col-span-5 card-warm p-5 overflow-x-auto">
+      <h2 class="text-lg font-extrabold text-[#1F2937] mb-3">Tabla por nivel de uso</h2>
+      <table class="w-full text-xs sm:text-sm text-left">
+        <thead class="border-b border-[#E7E1D8] text-[#6B7280]">
+          <tr>
+            <th class="py-2 pr-2 font-bold">Escenario</th>
+            <th class="py-2 px-2 font-bold text-right">{defA.shortName}</th>
+            <th class="py-2 pl-2 font-bold text-right">{defB.shortName}</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-[#E7E1D8]">
+          {scenarios.map(({ name, resA, resB }) => (
+            <tr>
+              <td class="py-2.5 pr-2 font-semibold text-[#1F2937]">{name}</td>
+              <td class="py-2.5 px-2 text-right tabular-nums">{formatEur(resA.costMonthEur)}/mes</td>
+              <td class="py-2.5 pl-2 text-right font-bold text-[#059669] tabular-nums">
+                {formatEur(resB.costMonthEur)}/mes
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p class="text-[11px] text-[#6B7280] mt-3">
+        PVPC ref. ({pvpcFallback.date}) con IEE e IVA incluidos.
+      </p>
+    </div>
+  </section>
+
+  <!-- Enlaces internos -->
+  <section class="mt-8 flex flex-wrap gap-2">
+    <a
+      href={`/electrodomesticos/${defA.slug}`}
+      class="card-warm px-3.5 py-2 text-xs font-semibold hover:border-[#10B981] transition"
+    >
+      Ficha {defA.name} →
+    </a>
+    {defB.id !== defA.id && (
+      <a
+        href={`/electrodomesticos/${defB.slug}`}
+        class="card-warm px-3.5 py-2 text-xs font-semibold hover:border-[#10B981] transition"
+      >
+        Ficha {defB.name} →
+      </a>
+    )}
+    {room && (
+      <a
+        href={`/estancias/${room.slug}`}
+        class="card-warm px-3.5 py-2 text-xs font-semibold hover:border-[#10B981] transition"
+      >
+        Ver en diorama {room.name} →
+      </a>
+    )}
+  </section>
+
+  <section class="mt-10">
+    <h2 class="text-xl font-extrabold text-[#1F2937] mb-3">Preguntas frecuentes</h2>
+    <div class="flex flex-col gap-3">
+      {comp.faqs.map((faq) => (
+        <details class="card-warm p-4 group">
+          <summary class="font-bold text-sm text-[#1F2937] cursor-pointer list-none flex items-center justify-between gap-2">
+            <span>{faq.question}</span>
+            <span class="text-[#10B981] font-bold group-open:rotate-45 transition-transform">+</span>
+          </summary>
+          <p class="text-sm text-[#6B7280] mt-2 leading-relaxed">{faq.answer}</p>
+        </details>
+      ))}
+    </div>
+  </section>
+
+  <section class="mt-10">
+    <h2 class="text-lg font-extrabold text-[#1F2937] mb-3">Otras comparativas</h2>
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+      {others.map((o) => (
+        <a
+          href={`/comparativas/${o.slug}`}
+          class="card-warm p-3.5 hover:border-[#10B981] transition text-xs font-bold text-[#1F2937]"
+        >
+          {o.shortTitle} →
+        </a>
+      ))}
+    </div>
+  </section>
+</BaseLayout>

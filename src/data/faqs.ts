@@ -47,13 +47,13 @@ export const HOME_FAQS: FaqItem[] = [
       'No. Hogar Energético 3D funciona 100 % en tu navegador sin cuentas, correos, teléfonos ni cookies de seguimiento propias.',
   },
   {
-    question: '¿Qué hago si el diorama 3D va lento o mi dispositivo no soporta WebGL?',
+    question: '¿Puedo compartir la configuración de mi casa con otra persona?',
     answer:
-      'El simulador incluye un botón "Modo 2D ligero" en la esquina superior del visor. Si el navegador detecta que WebGL no está disponible o falla, cambia automáticamente a un plano isométrico SVG interactivo con las mismas funciones.',
+      'Sí. Pulsa el botón "Compartir casa" en la barra superior para generar un enlace único con todos los electrodomésticos, horas y tarifas que hayas configurado, sin guardar tus datos en ningún servidor.',
   },
 ];
 
-export const ROOM_FAQS: Record<'cocina' | 'salon', FaqItem[]> = {
+export const ROOM_FAQS: Record<'cocina' | 'salon' | 'bano' | 'despacho' | 'lavadero', FaqItem[]> = {
   cocina: [
     {
       question: '¿Cuál es el electrodoméstico que más consume en la cocina?',
@@ -98,6 +98,72 @@ export const ROOM_FAQS: Record<'cocina' | 'salon', FaqItem[]> = {
         'Sí. Un ventilador de techo consume unos 45 W y crea sensación térmica más fresca, permitiéndote subir la consigna del aire acondicionado 2 o 3 °C y reducir su gasto eléctrico entre un 15 % y un 20 %.',
     },
   ],
+  bano: [
+    {
+      question: '¿Cuánto gasta un termo eléctrico de 80 L al mes?',
+      answer:
+        'Según el uso de agua caliente y la tarifa, un termo eléctrico de 80 L suele suponer entre 20 € y 40 € al mes. Programarlo en hora valle y fijar la temperatura en 55 °C reduce mucho ese importe.',
+    },
+    {
+      question: '¿Qué ahorra frente a un termo eléctrico clásico?',
+      answer:
+        'Un termo con aerotermia (bomba de calor ACS) consume aproximadamente un tercio de la electricidad para producir la misma agua caliente.',
+    },
+    {
+      question: '¿Es mejor un toallero eléctrico o un calefactor de baño?',
+      answer:
+        'El toallero tiene menos potencia pico (500 W vs 2.000 W) y mantiene la estancia templada y las toallas secas si lo usas con temporizador.',
+    },
+    {
+      question: '¿Afecta dejar conectado el cargador del cepillo eléctrico?',
+      answer:
+        'Aporta unos 2 W constantes de consumo fantasma. Desenchufarlo entre cargas semanales elimina un gasto innecesario durante todo el año.',
+    },
+  ],
+  despacho: [
+    {
+      question: '¿Cuánto cuesta teletrabajar 8 horas al día en electricidad?',
+      answer:
+        'Con un portátil (65 W) y monitor 27" LED (35 W), el gasto informático apenas ronda los 2–4 € al mes. El verdadero salto aparece si enciendes radiador eléctrico o PC gamer todo el día.',
+    },
+    {
+      question: '¿Cuánta diferencia hay entre un PC sobremesa gamer y un portátil?',
+      answer:
+        'Un PC gamer trabajando a carga media-alta puede consumir entre 5 y 8 veces más que un portátil eficiente.',
+    },
+    {
+      question: '¿Compensa una manta eléctrica para no poner el radiador?',
+      answer:
+        'Sí: consume unos 110 W frente a los 1.200–2.000 W de un radiador, ahorrando más del 90 % cuando solo necesitas calor puntual.',
+    },
+    {
+      question: '¿Conviene usar regleta con interruptor en el despacho?',
+      answer:
+        'Totalmente: monitor, impresora láser, cargadores y altavoces en espera suman fácil entre 10 y 20 W continuos fuera del horario laboral.',
+    },
+  ],
+  lavadero: [
+    {
+      question: '¿Cuánto ahorra lavar en frío o en modo Eco en la lavadora?',
+      answer:
+        'Cerca del 85 % de la energía se destina a calentar el agua. Pasar de 60 °C a 30 °C Eco reduce el consumo del lavado alrededor de un 35 % o más.',
+    },
+    {
+      question: '¿Qué secadora consume menos electricidad?',
+      answer:
+        'La secadora con bomba de calor clase A consume menos de la mitad que una secadora de condensación tradicional con resistencia.',
+    },
+    {
+      question: '¿Cuánto cuesta cargar un coche eléctrico en casa con Wallbox?',
+      answer:
+        'Cargando en horario valle (00:00–08:00 y fines de semana), recorrer 100 km suele costar entre 1,50 € y 2,50 € frente a los 8–11 € de gasolina.',
+    },
+    {
+      question: '¿Qué es más eficiente en el garaje: arcón congelador o vertical?',
+      answer:
+        'El arcón horizontal conserva mejor el aire frío al abrirse desde arriba, por lo que suele gastar algo menos electricidad a igualdad de capacidad.',
+    },
+  ],
 };
 
 export function generateApplianceFaqs(
@@ -105,7 +171,7 @@ export function generateApplianceFaqs(
   defaultResult: ApplianceCostResult
 ): FaqItem[] {
   const standbyMonth = (def.standbyWatts * 24 * 30) / 1000;
-  const faqs: FaqItem[] = [
+  return [
     {
       question: `¿Cuánto gasta un ${def.name.toLowerCase()} al mes en España?`,
       answer: `Con un uso medio de referencia (${def.defaultHoursPerDay} h/día, ${def.defaultDaysPerWeek} días/semana) y tarifa PVPC con impuestos incluidos, el coste estimado ronda los ${formatEur(defaultResult.costMonthEur)} al mes (${formatEur(defaultResult.costDayEur)}/día y ${formatEur(defaultResult.costYearEur)}/año).`,
@@ -126,7 +192,6 @@ export function generateApplianceFaqs(
           : `No tiene consumo en standby apreciable (0 W) cuando está apagado o en espera.`,
     },
   ];
-  return faqs;
 }
 
 export const GUIDES: GuideDef[] = [
@@ -150,9 +215,7 @@ export const GUIDES: GuideDef[] = [
       },
       {
         heading: 'Horarios de Valle, Llano y Punta (Península, Baleares y Canarias)',
-        paragraphs: [
-          'De lunes a viernes no festivos, los tramos horarios quedan repartidos así:',
-        ],
+        paragraphs: ['De lunes a viernes no festivos, los tramos horarios quedan repartidos así:'],
         bullets: [
           'Valle (más barato): de 00:00 a 08:00 h. Además, las 24 horas de sábados, domingos y festivos nacionales no sustituibles.',
           'Llano (precio intermedio): de 08:00 a 10:00 h, de 14:00 a 18:00 h y de 22:00 a 00:00 h.',
@@ -165,9 +228,9 @@ export const GUIDES: GuideDef[] = [
           'No merece la pena reorganizar tu vida por un router o una bombilla LED, pero sí por los electrodomésticos con resistencias o grandes consumos (>= 1.000 W).',
         ],
         bullets: [
-          'Lavavajillas: prográmalo para arrancar a partir de las 00:00 h o en fin de semana.',
+          'Lavavajillas y lavadora: prográmalos para arrancar a partir de las 00:00 h o en fin de semana.',
           'Horno y cocción larga: si haces batch cooking, aprovecha tardes de fin de semana.',
-          'Radiadores eléctricos: evita encenderlos en punta y valora una bomba de calor (A/C split).',
+          'Wallbox coche eléctrico y termo: siempre en horario valle (00:00–08:00 h).',
         ],
       },
     ],
@@ -180,12 +243,7 @@ export const GUIDES: GuideDef[] = [
       {
         question: '¿Puedo tener distinta potencia en punta y en valle?',
         answer:
-          'Sí. La 2.0TD permite contratar una potencia para punta y otra más alta para valle (útil si tienes coche eléctrico o acumulador), aunque la mayoría de hogares mantienen la misma.',
-      },
-      {
-        question: '¿El precio de hora punta es siempre el doble que el valle?',
-        answer:
-          'Varía según el día en PVPC (en ocasiones la diferencia es mucho mayor o menor según la generación solar y eólica). En nuestro simulador puedes ver la curva real de las 24 horas.',
+          'Sí. La 2.0TD permite contratar una potencia para punta y otra más alta para valle (útil si tienes coche eléctrico o acumulador).',
       },
     ],
   },
@@ -198,49 +256,31 @@ export const GUIDES: GuideDef[] = [
     readTime: '4 min',
     updatedAt: '2026-12-23',
     relatedRoomId: 'salon',
-    relatedApplianceSlugs: ['router-decodificador', 'videoconsola', 'microondas', 'tv-oled-65'],
+    relatedApplianceSlugs: ['router-decodificador', 'videoconsola', 'microondas', 'regleta-cargadores'],
     sections: [
       {
         heading: 'La suma silenciosa de los pequeños vatios',
         paragraphs: [
-          'Un piloto rojo encendido o un reloj digital en el microondas rara vez supera los 2 o 3 W. El problema aparece cuando hay 6 a 12 dispositivos en modo espera funcionando las 24 horas, los 365 días del año.',
+          'Un piloto rojo encendido o un reloj digital rara vez supera los 2 o 3 W. El problema aparece cuando hay 6 a 12 dispositivos en modo espera funcionando las 24 horas, los 365 días del año.',
           'De media en un hogar español, el consumo fantasma representa entre el 5 % y el 10 % de la parte variable de la factura eléctrica: unos 50 € a 110 € al año tirados sin aportar comodidad.',
         ],
       },
       {
-        heading: 'Los sospechosos habituales en el salón y la cocina',
-        paragraphs: [
-          'Al usar el modo "Aura Térmica" y el botón "Apagar standby" de nuestro simulador podrás comprobar al instante cuánto pesa cada uno:',
-        ],
+        heading: 'Los sospechosos habituales en casa',
+        paragraphs: ['Al usar el modo Aura Térmica y el botón Apagar standby comprobarás cuánto pesa cada uno:'],
         bullets: [
           'Videoconsola en modo reposo rápido: entre 8 y 12 W constantes.',
           'Router + decodificador de TV: 12 a 22 W las 24 horas.',
-          'Microondas y horno con reloj digital: 2 a 3 W cada uno.',
-          'Televisores, barras de sonido y cafeteras en espera: 1 a 3 W por aparato.',
-        ],
-      },
-      {
-        heading: 'Cómo eliminarlo sin complicaciones',
-        paragraphs: [
-          'Agrupa el televisor, consola y altavoces en una regleta con interruptor (o un enchufe inteligente con horario nocturno). Apagar un solo botón al acostarte recorta el gasto durante las 8–10 horas que duermes.',
+          'PC gamer, impresora láser y regleta de cargadores: 4 a 8 W cada uno.',
+          'Microondas, horno y base del cepillo eléctrico: 2 a 3 W por aparato.',
         ],
       },
     ],
     faqs: [
       {
-        question: '¿Se puede apagar el frigorífico para evitar standby?',
+        question: '¿Cuánto ahorra una regleta con interruptor en el salón o despacho?',
         answer:
-          'No, el frigorífico necesita alimentación continua para conservar los alimentos. Además su standby en pausa entre ciclos de compresor es prácticamente nulo.',
-      },
-      {
-        question: '¿Cuánto ahorra una regleta con interruptor en el salón?',
-        answer:
-          'Desconectar TV, consola y decodificador 12 horas al día suele ahorrar entre 25 € y 45 € al año dependiendo de la tarifa.',
-      },
-      {
-        question: '¿Afecta apagar el router por la noche?',
-        answer:
-          'Si tienes teléfono fijo por VoIP o alarmas conectadas a internet no conviene apagarlo; pero el decodificador de televisión sí puedes apagarlo siempre.',
+          'Desconectar TV, consola, monitor e impresora 12 horas al día suele ahorrar entre 30 € y 55 € al año.',
       },
     ],
   },
@@ -253,29 +293,21 @@ export const GUIDES: GuideDef[] = [
     readTime: '5 min',
     updatedAt: '2026-12-23',
     relatedRoomId: 'cocina',
-    relatedApplianceSlugs: ['horno-electrico', 'vitroceramica', 'hervidor-electrico', 'radiador-electrico'],
+    relatedApplianceSlugs: ['horno-electrico', 'vitroceramica', 'cargador-coche-electrico-wallbox', 'termo-electrico-80l'],
     sections: [
       {
         heading: 'Por qué pagar kW de sobra encarece todas tus facturas',
         paragraphs: [
-          'El término de potencia es un coste fijo diario que pagas incluso cuando estás de vacaciones. Bajar un escalón innecesario (por ejemplo de 5,75 kW a 4,6 kW) suele ahorrar entre 40 € y 55 € al año de forma garantizada.',
+          'El término de potencia es un coste fijo diario que pagas incluso cuando estás de vacaciones. Bajar un escalón innecesario (por ejemplo de 5,75 kW a 4,6 kW) suele ahorrar entre 40 € y 55 € al año.',
         ],
       },
       {
         heading: 'Regla rápida por tipo de vivienda en España',
-        paragraphs: [
-          'En nuestro simulador verás la "Potencia simultánea" en kW y un aviso ICP cuando los aparatos encendidos a la vez superen la potencia elegida.',
-        ],
+        paragraphs: ['Revisa tu pico en kW dentro del panel de resultados en vivo de nuestro simulador:'],
         bullets: [
-          '3,45 kW: pisos pequeños de 1–2 personas con calefacción de gas o sin muchos equipos simultáneos.',
+          '3,45 kW: pisos pequeños de 1–2 personas con calefacción de gas.',
           '4,6 kW: la potencia más equilibrada para familias de 2–4 personas con cocina eléctrica y A/C.',
-          '5,75 kW o 6,9 kW: viviendas grandes, calefacción totalmente eléctrica o carga de coche eléctrico.',
-        ],
-      },
-      {
-        heading: 'Cómo saber tu pico real del último año',
-        paragraphs: [
-          'Antes de bajar potencia, consulta gratis la curva de potencias máximas registradas en el área cliente de tu distribuidora (e-distribución, i-DE, UFD, etc.). Si en los últimos 12 meses no has superado los 4,2 kW, probablemente puedas bajar a 4,6 kW con total tranquilidad.',
+          '5,75 kW o 6,9 kW: viviendas grandes, calefacción eléctrica o carga de coche eléctrico.',
         ],
       },
     ],
@@ -283,17 +315,7 @@ export const GUIDES: GuideDef[] = [
       {
         question: '¿Qué pasa si supero la potencia contratada un momento?',
         answer:
-          'El contador inteligente admite un margen temporal breve; si el exceso se mantiene, corta la luz (ICP). Basta con apagar un aparato potente y rearmar bajando y subiendo el interruptor general.',
-      },
-      {
-        question: '¿Cuesta dinero bajar la potencia contratada?',
-        answer:
-          'Solo tiene un pequeño coste administrativo por derechos de enganche (en torno a 11 € con IVA), que se amortiza normalmente en menos de 3 meses.',
-      },
-      {
-        question: '¿Cuándo puedo cambiar la potencia?',
-        answer:
-          'Puedes solicitar un ajuste una vez cada 12 meses, salvo excepciones reguladas.',
+          'El contador inteligente admite un margen temporal breve; si el exceso se mantiene, corta la luz (ICP). Basta con apagar un aparato potente y rearmar.',
       },
     ],
   },
@@ -302,7 +324,7 @@ export const GUIDES: GuideDef[] = [
     title: '10 trucos reales para bajar la factura de la luz en España',
     shortTitle: 'Trucos para bajar la factura',
     description:
-      'Medidas concretas ordenadas por impacto económico real para reducir tu recibo eléctrico en cocina, salón y climatización.',
+      'Medidas concretas ordenadas por impacto económico real para reducir tu recibo eléctrico en cocina, salón, baño, despacho y lavadero.',
     readTime: '6 min',
     updatedAt: '2026-12-23',
     relatedRoomId: 'salon',
@@ -311,28 +333,18 @@ export const GUIDES: GuideDef[] = [
       {
         heading: 'Empieza siempre por el mayor consumo (Regla 80/20)',
         paragraphs: [
-          'En la mayoría de pisos españoles, tres partidas concentran el 70 % del gasto variable: climatización/calefacción, cocina (horno, vitro y nevera) y agua caliente. Atacar primero esas partidas genera un impacto mucho mayor que obsesionarse con las luces LED.',
+          'En la mayoría de hogares españoles, cuatro partidas concentran el 75 % del gasto variable: climatización/calefacción, agua caliente, cocina y lavadero.',
         ],
       },
       {
-        heading: 'Acciones rápidas de ahorro inmediato',
-        paragraphs: [
-          'Puedes probar casi todas directamente dentro del diorama 3D para ver los euros exactos que ahorras al mes:',
-        ],
+        heading: 'Acciones rápidas con mayor impacto',
+        paragraphs: ['Pruébalas directamente en el simulador 3D para comprobar los euros exactos al mes:'],
         bullets: [
-          'Sustituye radiadores eléctricos por un aire acondicionado split con bomba de calor en el salón.',
+          'Sustituye radiadores eléctricos por un split inverter con bomba de calor.',
           'Usa la freidora de aire en lugar del horno para raciones pequeñas.',
-          'Activa el programa Eco en el lavavajillas (ahorro ~32 %) y muévelo a hora valle.',
-          'Ajusta el frigorífico a 4–5 °C y el A/C a 25–26 °C en verano.',
-          'Cambia las últimas bombillas halógenas por LED (ahorro ~85 % en ese punto de luz).',
-          'Revisa si tu potencia contratada está sobredimensionada respecto a tu pico real.',
-          'Apaga consolas y decodificadores con regleta para eliminar el standby nocturno.',
-        ],
-      },
-      {
-        heading: 'Comparativa de tarifas y revisión anual',
-        paragraphs: [
-          'Una vez optimizado tu consumo en kWh, revisa tu factura cada año. Si puedes concentrar lavados y cocciones en horas valle o fines de semana, la tarifa 2.0TD indexada o PVPC suele salir muy bien parada.',
+          'Activa el programa Eco en lavadora y lavavajillas y muévelos a hora valle.',
+          'Programa el termo eléctrico y el Wallbox EV en franja valle (00–08 h).',
+          'Cambia bombillas halógenas por LED y apaga el standby con regleta.',
         ],
       },
     ],
@@ -340,17 +352,151 @@ export const GUIDES: GuideDef[] = [
       {
         question: '¿Cuánto se puede ahorrar al mes aplicando estos cambios?',
         answer:
-          'Un hogar medio con calefacción eléctrica o electrodomésticos antiguos suele poder ahorrar entre 25 € y 65 € al mes sin perder confort.',
+          'Un hogar medio con calefacción o termo eléctrico suele poder ahorrar entre 30 € y 75 € al mes sin perder confort.',
+      },
+    ],
+  },
+  {
+    slug: 'cargar-coche-electrico-casa-wallbox',
+    title: 'Cuánto cuesta cargar un coche eléctrico en casa con Wallbox en España',
+    shortTitle: 'Cargar coche eléctrico (Wallbox)',
+    description:
+      'Guía práctica de potencias (3,7 vs 7,4 kW), tarifa valle 2.0TD y ahorro real frente a gasolina al instalar un cargador Wallbox.',
+    readTime: '5 min',
+    updatedAt: '2026-12-24',
+    relatedRoomId: 'lavadero',
+    relatedApplianceSlugs: ['cargador-coche-electrico-wallbox', 'secadora-bomba-de-calor', 'lavadora'],
+    sections: [
+      {
+        heading: 'Por qué cargar en hora valle cambia todo el presupuesto',
+        paragraphs: [
+          'Un coche eléctrico medio consume entre 14 y 17 kWh por cada 100 km. Cargándolo de 00:00 a 08:00 h en tarifa valle (~0,10–0,12 €/kWh impuestos incluidos), recorrer 100 km sale por unos 1,50–2,10 €.',
+          'En cambio, si lo enchufas en hora punta a 0,25–0,32 €/kWh puedes llegar a pagar el doble o más por el mismo trayecto.',
+        ],
       },
       {
-        question: '¿Es mejor el modo Eco aunque tarde más tiempo el ciclo?',
+        heading: '¿3,7 kW o 7,4 kW con doble potencia 2.0TD?',
+        paragraphs: ['Con la tarifa 2.0TD puedes mantener tu potencia normal de día y subirla solo en periodo valle:'],
+        bullets: [
+          '3,7 kW (16 A): añade unos 20–25 km de autonomía por hora; suficiente para recorrer hasta 150 km diarios cargando 7 horas nocturnas.',
+          '7,4 kW (32 A): duplica la velocidad; ideal si haces muchos kilómetros o llegas con batería muy baja.',
+          'Un Wallbox con balanceo dinámico evita que salte el ICP si coincide con lavadora o lavavajillas.',
+        ],
+      },
+    ],
+    faqs: [
+      {
+        question: '¿Cuánto sube mi factura mensual con un coche eléctrico?',
         answer:
-          'Sí. El programa Eco dura más porque calienta el agua a menor temperatura durante más tiempo con menos vatios pico, consumiendo bastante menos electricidad total.',
+          'Para 1.000 km al mes en horario valle, la factura suele subir solo entre 18 € y 26 € (frente a unos 85–110 € en gasolina).',
+      },
+    ],
+  },
+  {
+    slug: 'termo-electrico-vs-aerotermia-acs',
+    title: 'Termo eléctrico vs Aerotermia ACS: cuándo compensa cambiar',
+    shortTitle: 'Termo vs Aerotermia ACS',
+    description:
+      'Claves prácticas para reducir el gasto de agua caliente en casa: desde programar el termo actual en valle hasta saltar a bomba de calor ACS.',
+    readTime: '5 min',
+    updatedAt: '2026-12-24',
+    relatedRoomId: 'bano',
+    relatedApplianceSlugs: ['termo-electrico-80l', 'aerotermia-acs-bomba-calor', 'toallero-electrico'],
+    sections: [
+      {
+        heading: 'El gasto oculto de mantener agua caliente 24 horas',
+        paragraphs: [
+          'En viviendas sin gas natural, el termo eléctrico suele representar entre el 20 % y el 35 % de todo el consumo eléctrico anual.',
+          'Mientras un termo clásico transforma cada kWh eléctrico en 1 kWh de calor, una bomba de calor ACS extrae calor del aire y reduce el gasto entre un 60 % y un 70 %.',
+        ],
       },
       {
-        question: '¿Conviene desactivar el reloj del horno o microondas?',
+        heading: 'Trucos gratis antes de cambiar de equipo',
+        paragraphs: ['Antes de hacer inversión, aplica estas mejoras en tu termo actual:'],
+        bullets: [
+          'Coloca un enchufe programable para que caliente únicamente de 02:00 a 07:30 h (valle).',
+          'Baja el termostato de 70 °C a 55 °C (menos pérdidas y menos cal en la resistencia).',
+          'Si tienes placas solares (Fase 3), programa el calentamiento a mediodía con excedentes.',
+        ],
+      },
+    ],
+    faqs: [
+      {
+        question: '¿Qué capacidad de termo necesito?',
         answer:
-          'Aporta un pequeño ahorro continuo (~2–4 € al año por aparato). No es el cambio principal, pero sumado a otros equipos en standby sí marca diferencia.',
+          'Para 1–2 personas suelen bastar 50–80 L; para 3–4 personas, 100–150 L (o 150–200 L si es aerotermia ACS).',
+      },
+    ],
+  },
+  {
+    slug: 'lavadora-secadora-ahorro-energia',
+    title: 'Guía para ahorrar con la lavadora y la secadora todo el año',
+    shortTitle: 'Ahorro lavadora y secadora',
+    description:
+      'Temperatura, centrifugado, horarios valle y comparativa bomba de calor vs condensación para recortar el gasto del lavadero.',
+    readTime: '4 min',
+    updatedAt: '2026-12-24',
+    relatedRoomId: 'lavadero',
+    relatedApplianceSlugs: ['lavadora', 'secadora-de-condensacion', 'secadora-bomba-de-calor', 'deshumidificador'],
+    sections: [
+      {
+        heading: 'Tres reglas de oro en la colada',
+        paragraphs: [
+          'Pequeños hábitos repetidos 4 o 5 veces a la semana generan un ahorro acumulativo enorme al final del año:',
+        ],
+        bullets: [
+          'Lava a 30 °C o en frío con programa Eco (el agua caliente se lleva el 85 % del gasto).',
+          'Centrifuga a 1.200–1.400 rpm antes de pasar ropa a la secadora.',
+          'Limpia el filtro de pelusas y el condensador cada pocos ciclos.',
+        ],
+      },
+      {
+        heading: '¿Secadora de condensación o bomba de calor?',
+        paragraphs: [
+          'Si usas secadora más de 3 veces por semana, la bomba de calor ahorra más de la mitad de la luz y se amortiza cómodamente durante su vida útil.',
+        ],
+      },
+    ],
+    faqs: [
+      {
+        question: '¿Gasta menos centrifugar a más revoluciones?',
+        answer:
+          'Sí, el motor de centrifugado consume poquísimo frente a la resistencia de la secadora o al tiempo con deshumidificador.',
+      },
+    ],
+  },
+  {
+    slug: 'teletrabajo-consumo-electrico-despacho',
+    title: 'Cuánto cuesta teletrabajar en casa: guía de ahorro para tu despacho',
+    shortTitle: 'Consumo teletrabajo',
+    description:
+      'Calcula cuánto gastan tu portátil, monitor, PC sobremesa, impresora y climatización trabajando desde casa.',
+    readTime: '4 min',
+    updatedAt: '2026-12-24',
+    relatedRoomId: 'despacho',
+    relatedApplianceSlugs: ['pc-sobremesa-gamer', 'ordenador-portatil', 'monitor-27-pulgadas', 'radiador-electrico-dormitorio'],
+    sections: [
+      {
+        heading: 'Lo informático gasta poco; la climatización lo decide todo',
+        paragraphs: [
+          'Trabajar con portátil y monitor externo consume apenas 100 W sumados (~2,50–4 €/mes). El sobrecoste real del teletrabajo aparece cuando climatizas una casa entera durante 8 horas en enero o agosto.',
+        ],
+      },
+      {
+        heading: 'Cómo optimizar tu zona de trabajo',
+        paragraphs: ['Aplica estos ajustes rápidos en tu despacho:'],
+        bullets: [
+          'Cierra la puerta de la habitación para climatizar solo esos 10–14 m².',
+          'Usa portátil en lugar de torre gaming para tareas de oficina.',
+          'Baja el brillo del monitor al 50–60 % y apaga la regleta al finalizar la jornada.',
+        ],
+      },
+    ],
+    faqs: [
+      {
+        question: '¿Cuánta electricidad ahorra apagar la impresora láser?',
+        answer:
+          'Evitas unos 5 W de standby continuo, además de mantener el fusor frío y alargar su vida útil.',
       },
     ],
   },

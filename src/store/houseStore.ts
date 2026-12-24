@@ -11,15 +11,16 @@ import { APPLIANCE_MAP } from '../data/appliances';
 import { buildDefaultPlacedForRoom, getRoomById } from '../data/rooms';
 import pvpcFallback from '../data/pvpc-fallback.json';
 import { calculateApplianceCost } from '../lib/energy-engine';
+import type { ShareableHouseState, ShareableRoomId } from '../lib/share-url';
 
-export type ActivePhase1Room = 'cocina' | 'salon';
+export type ActiveRoom = ShareableRoomId;
+export type ActivePhase1Room = ActiveRoom;
 export type PeriodPreview = 'valle' | 'llano' | 'punta';
 
+const ACTIVE_ROOM_IDS: ActiveRoom[] = ['cocina', 'salon', 'bano', 'despacho', 'lavadero'];
+
 function buildInitialPlaced(): PlacedAppliance[] {
-  return [
-    ...buildDefaultPlacedForRoom('cocina'),
-    ...buildDefaultPlacedForRoom('salon'),
-  ];
+  return ACTIVE_ROOM_IDS.flatMap((roomId) => buildDefaultPlacedForRoom(roomId));
 }
 
 const DEFAULT_TARIFF: TariffConfig = {
@@ -41,7 +42,7 @@ function nextInstanceId(slotId: string, applianceId: string): string {
 }
 
 export interface HouseStoreState {
-  activeRoomId: ActivePhase1Room;
+  activeRoomId: ActiveRoom;
   placedAppliances: PlacedAppliance[];
   selectedInstanceId: string | null;
   tariff: TariffConfig;
@@ -51,8 +52,10 @@ export interface HouseStoreState {
   recentEvent: AvatarRecentEvent | null;
   initializedKey: string | null;
 
-  initialize: (roomId: ActivePhase1Room, highlightApplianceId?: string) => void;
-  setActiveRoom: (roomId: ActivePhase1Room) => void;
+  initialize: (roomId: ActiveRoom, highlightApplianceId?: string) => void;
+  loadFromShareState: (shared: ShareableHouseState) => void;
+  exportShareState: () => ShareableHouseState;
+  setActiveRoom: (roomId: ActiveRoom) => void;
   selectInstance: (instanceId: string | null) => void;
   addApplianceToSlot: (slotId: string, applianceId: string) => void;
   quickAddAppliance: (applianceId: string) => void;
@@ -109,7 +112,7 @@ export const useHouseStore = create<HouseStoreState>((set, get) => ({
           placed.filter((p) => p.roomId === roomId).map((p) => p.slotId)
         );
         const freeSlot = compatibleSlots.find((s) => !occupiedSlotIds.has(s.id));
-        const targetSlot = freeSlot ?? compatibleSlots[0];
+        const targetSlot = freeSlot ?? compatibleSlots[0] ?? room?.slots[0];
 
         if (targetSlot) {
           placed = placed.filter(
@@ -140,6 +143,42 @@ export const useHouseStore = create<HouseStoreState>((set, get) => ({
       recentEvent: null,
       initializedKey: key,
     });
+  },
+
+  loadFromShareState: (shared) => {
+    const others = buildInitialPlaced().filter((item) => item.roomId !== shared.roomId);
+    set((state) => ({
+      activeRoomId: shared.roomId,
+      placedAppliances: [...others, ...shared.placed],
+      selectedInstanceId: null,
+      tariff: {
+        ...state.tariff,
+        ...shared.tariff,
+      },
+      recentEvent: {
+        type: 'room_changed',
+        label: 'Configuración compartida cargada',
+        timestamp: Date.now(),
+      },
+      initializedKey: `shared:${shared.roomId}`,
+    }));
+  },
+
+  exportShareState: () => {
+    const { activeRoomId, placedAppliances, tariff } = get();
+    return {
+      roomId: activeRoomId,
+      tariff: {
+        mode: tariff.mode,
+        fixedPrice: tariff.fixedPrice,
+        puntaPrice: tariff.puntaPrice,
+        llanoPrice: tariff.llanoPrice,
+        vallePrice: tariff.vallePrice,
+        contractedPowerKw: tariff.contractedPowerKw,
+        includeTaxes: tariff.includeTaxes,
+      },
+      placed: placedAppliances.filter((item) => item.roomId === activeRoomId),
+    };
   },
 
   setActiveRoom: (roomId) => {
@@ -292,10 +331,7 @@ export const useHouseStore = create<HouseStoreState>((set, get) => ({
         savedEur,
         timestamp: Date.now(),
       };
-    } else if (
-      patch.energyClass &&
-      patch.energyClass < current.energyClass
-    ) {
+    } else if (patch.energyClass && patch.energyClass < current.energyClass) {
       recentEvent = {
         type: 'upgraded_class',
         instanceId,

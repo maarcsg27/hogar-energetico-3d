@@ -60,7 +60,7 @@ const jsonLdItems = jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [];
   <body class="min-h-screen flex flex-col bg-[#FAF7F2] text-[#1F2937]">
     <header class="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-[#E7E1D8] no-print">
       <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
-        <a href="/" class="flex items-center gap-2.5 shrink-0">
+        <a href="/" class="flex items-center gap-2 shrink-0">
           <img src="/favicon.svg" alt="" width="34" height="34" class="rounded-xl" />
           <div class="leading-tight">
             <span class="font-extrabold text-sm sm:text-base text-[#1F2937] block">
@@ -72,19 +72,19 @@ const jsonLdItems = jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [];
           </div>
         </a>
 
-        <nav class="flex items-center gap-2 sm:gap-4 text-xs sm:text-sm font-semibold">
+        <nav class="flex items-center gap-2.5 sm:gap-4 text-xs sm:text-sm font-semibold">
           <a href="/" class="text-[#1F2937] hover:text-[#10B981] transition hidden md:inline">
             Simulador
           </a>
           <a href="/estancias/cocina" class="text-[#1F2937] hover:text-[#10B981] transition">
-            Cocina
+            Estancias
           </a>
-          <a href="/estancias/salon" class="text-[#1F2937] hover:text-[#10B981] transition">
-            Salón
+          <a href="/comparativas" class="text-[#1F2937] hover:text-[#10B981] transition">
+            Comparativas
           </a>
           <a
             href="/guias/tarifa-20td-como-funciona"
-            class="text-[#1F2937] hover:text-[#10B981] transition"
+            class="text-[#1F2937] hover:text-[#10B981] transition hidden sm:inline"
           >
             Guías
           </a>
@@ -109,43 +109,30 @@ const jsonLdItems = jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [];
           <div>
             <p class="font-extrabold text-[#1F2937]">Hogar Energético 3D</p>
             <p class="text-xs text-[#6B7280] mt-2 leading-relaxed">
-              Herramienta interactiva gratuita para estimar el consumo de electrodomésticos en
-              España con tarifa PVPC / 2.0TD. Todos los importes son estimaciones orientativas.
+              Herramienta interactiva gratuita con 5 estancias, 60 electrodomésticos y 26 duelos
+              para estimar tu factura de la luz en España con PVPC / 2.0TD.
             </p>
           </div>
 
           <div>
             <p class="font-bold text-[#1F2937] mb-2 text-xs uppercase tracking-wider">Estancias</p>
             <ul class="space-y-1.5 text-xs text-[#6B7280]">
-              <li><a href="/" class="hover:text-[#10B981]">Simulador completo</a></li>
               <li><a href="/estancias/cocina" class="hover:text-[#10B981]">Cocina 3D</a></li>
               <li><a href="/estancias/salon" class="hover:text-[#10B981]">Salón 3D</a></li>
+              <li><a href="/estancias/bano" class="hover:text-[#10B981]">Baño 3D</a></li>
+              <li><a href="/estancias/dormitorio-despacho" class="hover:text-[#10B981]">Dormitorio / Despacho 3D</a></li>
+              <li><a href="/estancias/lavadero-garaje" class="hover:text-[#10B981]">Lavadero / Garaje 3D</a></li>
             </ul>
           </div>
 
           <div>
-            <p class="font-bold text-[#1F2937] mb-2 text-xs uppercase tracking-wider">Guías</p>
+            <p class="font-bold text-[#1F2937] mb-2 text-xs uppercase tracking-wider">Comparativas y guías</p>
             <ul class="space-y-1.5 text-xs text-[#6B7280]">
-              <li>
-                <a href="/guias/tarifa-20td-como-funciona" class="hover:text-[#10B981]">
-                  Tarifa 2.0TD explicada
-                </a>
-              </li>
-              <li>
-                <a href="/guias/consumo-fantasma-standby" class="hover:text-[#10B981]">
-                  Consumo fantasma (standby)
-                </a>
-              </li>
-              <li>
-                <a href="/guias/como-elegir-potencia-contratada" class="hover:text-[#10B981]">
-                  Elegir potencia contratada
-                </a>
-              </li>
-              <li>
-                <a href="/guias/trucos-bajar-factura-luz" class="hover:text-[#10B981]">
-                  Trucos para bajar la factura
-                </a>
-              </li>
+              <li><a href="/comparativas" class="hover:text-[#10B981] font-semibold">Todas las comparativas (26)</a></li>
+              <li><a href="/guias/tarifa-20td-como-funciona" class="hover:text-[#10B981]">Tarifa 2.0TD explicada</a></li>
+              <li><a href="/guias/cargar-coche-electrico-casa-wallbox" class="hover:text-[#10B981]">Cargar coche eléctrico (Wallbox)</a></li>
+              <li><a href="/guias/termo-electrico-vs-aerotermia-acs" class="hover:text-[#10B981]">Termo vs Aerotermia ACS</a></li>
+              <li><a href="/guias/trucos-bajar-factura-luz" class="hover:text-[#10B981]">Trucos para bajar la factura</a></li>
             </ul>
           </div>
 

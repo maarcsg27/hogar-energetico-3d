@@ -2,12 +2,15 @@
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import { SimulatorApp } from '../../components/ui/SimulatorApp';
 import { APPLIANCES, getApplianceById, getAppliancesByRoom } from '../../data/appliances';
+import { getComparisonsForAppliance } from '../../data/comparisons';
+import { getRoomById } from '../../data/rooms';
 import { generateApplianceFaqs } from '../../data/faqs';
 import pvpcFallback from '../../data/pvpc-fallback.json';
 import { calculateApplianceCost } from '../../lib/energy-engine';
 import { formatEur, formatKw, formatPercent, formatWatts } from '../../lib/format';
 import { SITE_CONFIG } from '../../config/site';
 import type { ApplianceDef, EnergyClass, TariffConfig } from '../../lib/types';
+import type { ActiveRoom } from '../../store/houseStore';
 
 export function getStaticPaths() {
   return APPLIANCES.map((def) => ({
@@ -17,8 +20,10 @@ export function getStaticPaths() {
 }
 
 const { def } = Astro.props as { def: ApplianceDef };
-const roomId = def.roomId as 'cocina' | 'salon';
-const roomLabel = roomId === 'salon' ? 'Salón' : 'Cocina';
+const roomId = def.roomId as ActiveRoom;
+const room = getRoomById(def.roomId);
+const roomSlug = room?.slug ?? roomId;
+const roomLabel = room?.name ?? roomId;
 
 const defaultTariff: TariffConfig = {
   mode: 'pvpc',
@@ -70,6 +75,7 @@ const related = getAppliancesByRoom(def.roomId)
   .filter((item) => item.id !== def.id)
   .slice(0, 4);
 const altDef = def.efficientAlternativeId ? getApplianceById(def.efficientAlternativeId) : undefined;
+const relatedComparisons = getComparisonsForAppliance(def.id).slice(0, 3);
 
 const jsonLd = [
   {
@@ -103,7 +109,7 @@ const jsonLd = [
   <nav class="text-xs text-[#6B7280] mb-3 flex flex-wrap items-center gap-1.5">
     <a href="/" class="hover:text-[#10B981]">Inicio</a>
     <span>/</span>
-    <a href={`/estancias/${roomId}`} class="hover:text-[#10B981]">{roomLabel}</a>
+    <a href={`/estancias/${roomSlug}`} class="hover:text-[#10B981]">{roomLabel}</a>
     <span>/</span>
     <span class="text-[#1F2937] font-semibold">{def.name}</span>
   </nav>
@@ -120,10 +126,8 @@ const jsonLd = [
     </p>
   </section>
 
-  <!-- Simulador preconfigurado con el aparato seleccionado -->
   <SimulatorApp client:idle initialRoom={roomId} initialApplianceId={def.id} />
 
-  <!-- Tabla HTML estática para SEO (clases A, D, G) -->
   <section class="mt-12">
     <h2 class="text-xl font-extrabold text-[#1F2937] mb-3">
       Tabla de consumo: {def.name} según horas de uso y clase energética
@@ -162,7 +166,26 @@ const jsonLd = [
     </div>
   </section>
 
-  <!-- Cómo hacemos este cálculo -->
+  {relatedComparisons.length > 0 && (
+    <section class="mt-10">
+      <h2 class="text-lg font-extrabold text-[#1F2937] mb-3">
+        Comparativas relacionadas
+      </h2>
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        {relatedComparisons.map((comp) => (
+          <a
+            href={`/comparativas/${comp.slug}`}
+            class="card-warm p-4 hover:border-[#10B981] transition block"
+          >
+            <span class="text-[10px] font-bold uppercase text-[#F59E0B]">Duelo interactivo</span>
+            <p class="text-sm font-bold text-[#1F2937] mt-1">{comp.shortTitle}</p>
+            <span class="text-xs font-semibold text-[#10B981] mt-2 inline-block">Comparar →</span>
+          </a>
+        ))}
+      </div>
+    </section>
+  )}
+
   <section class="mt-10 grid grid-cols-1 lg:grid-cols-12 gap-5">
     <div class="lg:col-span-7 card-warm p-5">
       <h2 class="text-lg font-extrabold text-[#1F2937]">Cómo hacemos este cálculo</h2>
@@ -206,7 +229,7 @@ const jsonLd = [
         ) : (
           <p class="text-sm text-[#6B7280] mt-2">
             Explora el resto de electrodomésticos de{' '}
-            <a href={`/estancias/${roomId}`} class="font-bold text-[#059669] hover:underline">
+            <a href={`/estancias/${roomSlug}`} class="font-bold text-[#059669] hover:underline">
               {roomLabel}
             </a>{' '}
             para ver el impacto combinado en tu factura.
@@ -227,7 +250,6 @@ const jsonLd = [
     </div>
   </section>
 
-  <!-- FAQs -->
   <section class="mt-10">
     <h2 class="text-xl font-extrabold text-[#1F2937] mb-3">
       Preguntas frecuentes sobre {def.name.toLowerCase()}

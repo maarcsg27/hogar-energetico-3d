@@ -2,6 +2,7 @@
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import { GUIDES, type GuideDef } from '../../data/faqs';
 import { getApplianceBySlug } from '../../data/appliances';
+import { getRoomById } from '../../data/rooms';
 import { SITE_CONFIG } from '../../config/site';
 
 export function getStaticPaths() {
@@ -12,6 +13,8 @@ export function getStaticPaths() {
 }
 
 const { guide } = Astro.props as { guide: GuideDef };
+const relatedRoom = getRoomById(guide.relatedRoomId);
+const relatedRoomSlug = relatedRoom?.slug ?? guide.relatedRoomId;
 const relatedAppliances = guide.relatedApplianceSlugs
   .map((s) => getApplianceBySlug(s))
   .filter((x): x is NonNullable<typeof x> => Boolean(x));
@@ -95,7 +98,7 @@ const jsonLd = [
         </p>
       </div>
       <a
-        href={`/estancias/${guide.relatedRoomId}`}
+        href={`/estancias/${relatedRoomSlug}`}
         class="px-4 py-2 rounded-xl bg-[#10B981] hover:bg-[#059669] text-white text-sm font-semibold transition"
       >
         Abrir simulador 3D →

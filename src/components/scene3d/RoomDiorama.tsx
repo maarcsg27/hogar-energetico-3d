@@ -16,6 +16,14 @@ const WINDOW_GLASS: Record<PeriodPreview, string> = {
   punta: '#38BDF8',
 };
 
+const WALL_COLORS: Partial<Record<RoomId, [string, string]>> = {
+  cocina: ['#EFEAE0', '#E9E2D7'],
+  salon: ['#F3EEE6', '#ECE6DC'],
+  bano: ['#F4F8F9', '#E6F0F2'],
+  despacho: ['#F5F1EB', '#ECE6DC'],
+  lavadero: ['#F3F4F6', '#E5E7EB'],
+};
+
 export const RoomDiorama: React.FC<RoomDioramaProps> = ({
   roomId,
   period,
@@ -24,20 +32,19 @@ export const RoomDiorama: React.FC<RoomDioramaProps> = ({
   slots,
 }) => {
   const windowColor = WINDOW_GLASS[period];
-  const isKitchen = roomId === 'cocina';
+  const [backWallColor, leftWallColor] = WALL_COLORS[roomId] ?? ['#EFEAE0', '#E9E2D7'];
 
   return (
     <group>
       {/* Base de madera exterior tipo maqueta */}
       <mesh position={[0, -0.18, 0]} receiveShadow>
         <boxGeometry args={[6.4, 0.34, 6.4]} />
-        <meshStandardMaterial color="#D8CEC0" roughness={0.85} />
+        <meshStandardMaterial color={roomId === 'lavadero' ? '#CBD5E1' : '#D8CEC0'} roughness={0.85} />
       </mesh>
 
-      {/* Suelo principal */}
-      {isKitchen ? (
+      {/* SUELO POR ESTANCIA */}
+      {roomId === 'cocina' && (
         <group>
-          {/* Damero crema / salvia de cocina */}
           {Array.from({ length: 6 }).map((_, ix) =>
             Array.from({ length: 6 }).map((__, iz) => {
               const isLight = (ix + iz) % 2 === 0;
@@ -57,21 +64,20 @@ export const RoomDiorama: React.FC<RoomDioramaProps> = ({
             })
           )}
         </group>
-      ) : (
+      )}
+
+      {roomId === 'salon' && (
         <group>
-          {/* Tarima miel de salón */}
           <mesh position={[0, -0.005, 0]} receiveShadow>
             <boxGeometry args={[6, 0.02, 6]} />
             <meshStandardMaterial color="#C9A27A" roughness={0.76} />
           </mesh>
-          {/* Líneas sutiles de lama */}
           {[-2.2, -1.4, -0.6, 0.2, 1.0, 1.8].map((z) => (
             <mesh key={`plank-${z}`} position={[0, 0.006, z]}>
               <boxGeometry args={[6, 0.003, 0.025]} />
               <meshStandardMaterial color="#B98F66" roughness={0.85} />
             </mesh>
           ))}
-          {/* Alfombra cálida */}
           <mesh position={[-0.2, 0.015, 0.5]} receiveShadow>
             <boxGeometry args={[3.4, 0.025, 2.3]} />
             <meshStandardMaterial color="#E8E1D5" roughness={0.95} />
@@ -83,12 +89,80 @@ export const RoomDiorama: React.FC<RoomDioramaProps> = ({
         </group>
       )}
 
+      {roomId === 'bano' && (
+        <group>
+          {Array.from({ length: 6 }).map((_, ix) =>
+            Array.from({ length: 6 }).map((__, iz) => {
+              const isLight = (ix + iz) % 2 === 0;
+              return (
+                <mesh
+                  key={`btile-${ix}-${iz}`}
+                  position={[-2.5 + ix, -0.005, -2.5 + iz]}
+                  receiveShadow
+                >
+                  <boxGeometry args={[1, 0.02, 1]} />
+                  <meshStandardMaterial
+                    color={isLight ? '#E2EEF0' : '#D3E5E9'}
+                    roughness={0.58}
+                  />
+                </mesh>
+              );
+            })
+          )}
+          {/* Alfombrilla de baño */}
+          <mesh position={[0, 0.018, -1.35]}>
+            <boxGeometry args={[1.4, 0.025, 0.72]} />
+            <meshStandardMaterial color="#FAF7F2" roughness={0.95} />
+          </mesh>
+        </group>
+      )}
+
+      {roomId === 'despacho' && (
+        <group>
+          <mesh position={[0, -0.005, 0]} receiveShadow>
+            <boxGeometry args={[6, 0.02, 6]} />
+            <meshStandardMaterial color="#D5B594" roughness={0.78} />
+          </mesh>
+          {[-2.2, -1.4, -0.6, 0.2, 1.0, 1.8].map((z) => (
+            <mesh key={`dplank-${z}`} position={[0, 0.006, z]}>
+              <boxGeometry args={[6, 0.003, 0.025]} />
+              <meshStandardMaterial color="#C29F7C" roughness={0.85} />
+            </mesh>
+          ))}
+          <mesh position={[0.1, 0.015, -0.95]}>
+            <boxGeometry args={[2.9, 0.022, 1.65]} />
+            <meshStandardMaterial color="#E7E1D8" roughness={0.95} />
+          </mesh>
+        </group>
+      )}
+
+      {roomId === 'lavadero' && (
+        <group>
+          <mesh position={[0, -0.005, 0]} receiveShadow>
+            <boxGeometry args={[6, 0.02, 6]} />
+            <meshStandardMaterial color="#E5E7EB" roughness={0.72} />
+          </mesh>
+          {/* Plaza delimitada para carga EV */}
+          <mesh position={[-1.4, 0.008, 1.25]}>
+            <boxGeometry args={[2.5, 0.004, 0.08]} />
+            <meshStandardMaterial color="#F59E0B" roughness={0.7} />
+          </mesh>
+          <mesh position={[-1.4, 0.008, -0.1]}>
+            <boxGeometry args={[2.5, 0.004, 0.08]} />
+            <meshStandardMaterial color="#F59E0B" roughness={0.7} />
+          </mesh>
+          <mesh position={[-0.15, 0.008, 0.58]}>
+            <boxGeometry args={[0.08, 0.004, 1.4]} />
+            <meshStandardMaterial color="#F59E0B" roughness={0.7} />
+          </mesh>
+        </group>
+      )}
+
       {/* Pared trasera (z = -3) */}
       <mesh position={[0, 1.6, -3.08]} receiveShadow>
         <boxGeometry args={[6.16, 3.2, 0.16]} />
-        <meshStandardMaterial color={isKitchen ? '#EFEAE0' : '#F3EEE6'} roughness={0.88} />
+        <meshStandardMaterial color={backWallColor} roughness={0.88} />
       </mesh>
-      {/* Rodapié trasero */}
       <mesh position={[0, 0.09, -2.99]}>
         <boxGeometry args={[6, 0.18, 0.04]} />
         <meshStandardMaterial color="#D6CFC4" roughness={0.75} />
@@ -97,15 +171,14 @@ export const RoomDiorama: React.FC<RoomDioramaProps> = ({
       {/* Pared izquierda (x = -3) */}
       <mesh position={[-3.08, 1.6, 0]} receiveShadow>
         <boxGeometry args={[0.16, 3.2, 6.16]} />
-        <meshStandardMaterial color={isKitchen ? '#E9E2D7' : '#ECE6DC'} roughness={0.88} />
+        <meshStandardMaterial color={leftWallColor} roughness={0.88} />
       </mesh>
-      {/* Rodapié izquierdo */}
       <mesh position={[-2.99, 0.09, 0]}>
         <boxGeometry args={[0.04, 0.18, 6]} />
         <meshStandardMaterial color="#D6CFC4" roughness={0.75} />
       </mesh>
 
-      {/* Contador inteligente en pared izquierda (halo coral en punta) */}
+      {/* Contador inteligente en pared izquierda */}
       <group position={[-2.98, 1.65, 2.0]} rotation={[0, Math.PI / 2, 0]}>
         <mesh>
           <boxGeometry args={[0.38, 0.48, 0.08]} />
@@ -129,25 +202,21 @@ export const RoomDiorama: React.FC<RoomDioramaProps> = ({
         </mesh>
       </group>
 
-      {isKitchen ? (
+      {/* MOBILIARIO POR ESTANCIA */}
+      {roomId === 'cocina' && (
         <group>
-          {/* Muebles en L de cocina: pared trasera */}
           <mesh position={[0.45, 0.44, -2.55]}>
             <boxGeometry args={[3.9, 0.88, 0.88]} />
             <meshStandardMaterial color="#D9B382" roughness={0.76} />
           </mesh>
-          {/* Encimera blanca trasera */}
           <mesh position={[0.45, 0.9, -2.55]}>
             <boxGeometry args={[3.96, 0.06, 0.92]} />
             <meshStandardMaterial color="#F8FAFC" roughness={0.45} />
           </mesh>
-          {/* Salpicadero cerámico */}
           <mesh position={[0.45, 1.32, -2.97]}>
             <boxGeometry args={[4.0, 0.78, 0.03]} />
             <meshStandardMaterial color="#E6ECEA" roughness={0.6} />
           </mesh>
-
-          {/* Mueble lateral izquierdo */}
           <mesh position={[-2.48, 0.44, -0.35]}>
             <boxGeometry args={[0.88, 0.88, 1.75]} />
             <meshStandardMaterial color="#D9B382" roughness={0.76} />
@@ -156,8 +225,6 @@ export const RoomDiorama: React.FC<RoomDioramaProps> = ({
             <boxGeometry args={[0.92, 0.06, 1.8]} />
             <meshStandardMaterial color="#F8FAFC" roughness={0.45} />
           </mesh>
-
-          {/* Fregadero y grifo */}
           <mesh position={[1.45, 0.935, -2.42]}>
             <boxGeometry args={[0.56, 0.02, 0.4]} />
             <meshStandardMaterial color="#94A3B8" roughness={0.35} metalness={0.5} />
@@ -166,8 +233,6 @@ export const RoomDiorama: React.FC<RoomDioramaProps> = ({
             <cylinderGeometry args={[0.022, 0.022, 0.28, 12]} />
             <meshStandardMaterial color="#CBD5E1" metalness={0.65} roughness={0.25} />
           </mesh>
-
-          {/* Ventana de cocina sobre fregadero */}
           <group position={[1.45, 1.85, -2.98]}>
             <mesh>
               <boxGeometry args={[1.3, 1.05, 0.06]} />
@@ -181,7 +246,6 @@ export const RoomDiorama: React.FC<RoomDioramaProps> = ({
                 emissiveIntensity={period === 'valle' ? 0.35 : 0.65}
               />
             </mesh>
-            {/* Cruce marco */}
             <mesh position={[0, 0, 0.045]}>
               <boxGeometry args={[1.14, 0.04, 0.02]} />
               <meshStandardMaterial color="#FFFFFF" roughness={0.5} />
@@ -191,14 +255,10 @@ export const RoomDiorama: React.FC<RoomDioramaProps> = ({
               <meshStandardMaterial color="#FFFFFF" roughness={0.5} />
             </mesh>
           </group>
-
-          {/* Armario alto decorativo */}
           <mesh position={[-2.15, 2.25, -2.72]}>
             <boxGeometry args={[0.92, 0.85, 0.42]} />
             <meshStandardMaterial color="#FFFFFF" roughness={0.65} />
           </mesh>
-
-          {/* Estante madera con plantita */}
           <mesh position={[0.28, 1.85, -2.84]}>
             <boxGeometry args={[0.9, 0.05, 0.24]} />
             <meshStandardMaterial color="#C89F72" roughness={0.75} />
@@ -214,9 +274,10 @@ export const RoomDiorama: React.FC<RoomDioramaProps> = ({
             </mesh>
           </group>
         </group>
-      ) : (
+      )}
+
+      {roomId === 'salon' && (
         <group>
-          {/* Ventanal grande en pared trasera */}
           <group position={[-0.2, 1.75, -2.98]}>
             <mesh>
               <boxGeometry args={[3.2, 1.7, 0.06]} />
@@ -235,8 +296,6 @@ export const RoomDiorama: React.FC<RoomDioramaProps> = ({
               <meshStandardMaterial color="#FFFFFF" roughness={0.5} />
             </mesh>
           </group>
-
-          {/* Mueble bajo de TV */}
           <mesh position={[0.0, 0.22, -2.42]}>
             <boxGeometry args={[2.65, 0.44, 0.56]} />
             <meshStandardMaterial color="#D6B28E" roughness={0.72} />
@@ -245,20 +304,15 @@ export const RoomDiorama: React.FC<RoomDioramaProps> = ({
             <boxGeometry args={[2.72, 0.04, 0.6]} />
             <meshStandardMaterial color="#F8FAFC" roughness={0.5} />
           </mesh>
-
-          {/* Sofá modular teal (#5F8D8B) */}
           <group position={[-0.35, 0, 1.2]} rotation={[0, Math.PI, 0]}>
-            {/* Base asiento */}
             <mesh position={[0, 0.24, 0]}>
               <boxGeometry args={[2.4, 0.32, 0.92]} />
               <meshStandardMaterial color="#5F8D8B" roughness={0.86} />
             </mesh>
-            {/* Respaldo */}
             <mesh position={[0, 0.56, -0.34]}>
               <boxGeometry args={[2.4, 0.46, 0.24]} />
               <meshStandardMaterial color="#527B79" roughness={0.86} />
             </mesh>
-            {/* Reposabrazos */}
             <mesh position={[-1.12, 0.42, 0.02]}>
               <boxGeometry args={[0.2, 0.44, 0.92]} />
               <meshStandardMaterial color="#527B79" roughness={0.86} />
@@ -267,7 +321,6 @@ export const RoomDiorama: React.FC<RoomDioramaProps> = ({
               <boxGeometry args={[0.2, 0.44, 0.92]} />
               <meshStandardMaterial color="#527B79" roughness={0.86} />
             </mesh>
-            {/* Cojines decorativos */}
             <mesh position={[-0.78, 0.5, -0.15]} rotation={[0.18, 0.15, 0.08]}>
               <boxGeometry args={[0.38, 0.34, 0.14]} />
               <meshStandardMaterial color="#F59E0B" roughness={0.9} />
@@ -277,8 +330,6 @@ export const RoomDiorama: React.FC<RoomDioramaProps> = ({
               <meshStandardMaterial color="#FAF7F2" roughness={0.9} />
             </mesh>
           </group>
-
-          {/* Mesa baja */}
           <group position={[-0.3, 0, -0.05]}>
             <mesh position={[0, 0.28, 0]}>
               <boxGeometry args={[1.25, 0.06, 0.65]} />
@@ -296,8 +347,6 @@ export const RoomDiorama: React.FC<RoomDioramaProps> = ({
               </mesh>
             ))}
           </group>
-
-          {/* Planta decorativa ficus */}
           <group position={[-2.45, 0, -2.35]}>
             <mesh position={[0, 0.24, 0]}>
               <cylinderGeometry args={[0.24, 0.18, 0.48, 14]} />
@@ -316,8 +365,6 @@ export const RoomDiorama: React.FC<RoomDioramaProps> = ({
               <meshStandardMaterial color="#34D399" roughness={0.82} />
             </mesh>
           </group>
-
-          {/* Cuadro minimalista en pared izquierda */}
           <group position={[-2.98, 1.85, -1.2]} rotation={[0, Math.PI / 2, 0]}>
             <mesh>
               <boxGeometry args={[0.92, 0.68, 0.04]} />
@@ -330,6 +377,240 @@ export const RoomDiorama: React.FC<RoomDioramaProps> = ({
             <mesh position={[0.12, 0.06, 0.03]}>
               <circleGeometry args={[0.12, 16]} />
               <meshStandardMaterial color="#F59E0B" />
+            </mesh>
+          </group>
+        </group>
+      )}
+
+      {roomId === 'bano' && (
+        <group>
+          {/* Mueble lavabo */}
+          <mesh position={[0.0, 0.43, -2.42]}>
+            <boxGeometry args={[1.65, 0.86, 0.72]} />
+            <meshStandardMaterial color="#D9B382" roughness={0.75} />
+          </mesh>
+          <mesh position={[0.0, 0.89, -2.42]}>
+            <boxGeometry args={[1.72, 0.06, 0.78]} />
+            <meshStandardMaterial color="#FFFFFF" roughness={0.35} />
+          </mesh>
+          {/* Lavabo y grifo */}
+          <mesh position={[0.0, 0.95, -2.38]}>
+            <boxGeometry args={[0.62, 0.08, 0.44]} />
+            <meshStandardMaterial color="#F8FAFC" roughness={0.25} />
+          </mesh>
+          <mesh position={[0.0, 1.08, -2.62]}>
+            <cylinderGeometry args={[0.022, 0.022, 0.24, 10]} />
+            <meshStandardMaterial color="#CBD5E1" metalness={0.7} roughness={0.2} />
+          </mesh>
+
+          {/* Plato de ducha y mampara de cristal */}
+          <group position={[2.0, 0, -2.15]}>
+            <mesh position={[0, 0.05, 0]}>
+              <boxGeometry args={[1.65, 0.1, 1.5]} />
+              <meshStandardMaterial color="#F8FAFC" roughness={0.4} />
+            </mesh>
+            {/* Desagüe */}
+            <mesh position={[0.2, 0.105, 0.1]}>
+              <cylinderGeometry args={[0.08, 0.08, 0.01, 12]} />
+              <meshStandardMaterial color="#94A3B8" metalness={0.6} roughness={0.3} />
+            </mesh>
+            {/* Mampara frontal translúcida */}
+            <mesh position={[-0.78, 1.15, 0.15]}>
+              <boxGeometry args={[0.04, 2.2, 1.15]} />
+              <meshStandardMaterial color="#BAE6FD" transparent opacity={0.35} roughness={0.15} />
+            </mesh>
+            {/* Columna ducha */}
+            <mesh position={[0.45, 1.15, -0.68]}>
+              <cylinderGeometry args={[0.025, 0.025, 2.0, 10]} />
+              <meshStandardMaterial color="#94A3B8" metalness={0.65} roughness={0.25} />
+            </mesh>
+            <mesh position={[0.45, 2.1, -0.45]}>
+              <boxGeometry args={[0.28, 0.04, 0.28]} />
+              <meshStandardMaterial color="#CBD5E1" metalness={0.6} roughness={0.25} />
+            </mesh>
+          </group>
+
+          {/* Ventana esmerilada pared izquierda */}
+          <group position={[-2.98, 2.05, -0.8]} rotation={[0, Math.PI / 2, 0]}>
+            <mesh>
+              <boxGeometry args={[1.05, 0.8, 0.06]} />
+              <meshStandardMaterial color="#FFFFFF" roughness={0.6} />
+            </mesh>
+            <mesh position={[0, 0, 0.035]}>
+              <planeGeometry args={[0.9, 0.64]} />
+              <meshStandardMaterial
+                color={windowColor}
+                emissive={windowColor}
+                emissiveIntensity={period === 'valle' ? 0.3 : 0.6}
+              />
+            </mesh>
+          </group>
+
+          {/* Decoración cesto toallas */}
+          <group position={[-2.35, 0, 1.45]}>
+            <mesh position={[0, 0.28, 0]}>
+              <cylinderGeometry args={[0.24, 0.2, 0.56, 14]} />
+              <meshStandardMaterial color="#D6B28E" roughness={0.9} />
+            </mesh>
+            <mesh position={[0, 0.58, 0]}>
+              <cylinderGeometry args={[0.2, 0.2, 0.1, 14]} />
+              <meshStandardMaterial color="#FAF7F2" roughness={0.95} />
+            </mesh>
+          </group>
+        </group>
+      )}
+
+      {roomId === 'despacho' && (
+        <group>
+          {/* Escritorio de teletrabajo */}
+          <mesh position={[0.2, 0.74, -2.35]}>
+            <boxGeometry args={[2.35, 0.06, 0.86]} />
+            <meshStandardMaterial color="#C89F72" roughness={0.68} />
+          </mesh>
+          {[
+            [-0.85, -2.65],
+            [1.25, -2.65],
+            [-0.85, -2.05],
+            [1.25, -2.05],
+          ].map(([lx, lz], i) => (
+            <mesh key={`dleg-${i}`} position={[lx, 0.36, lz]}>
+              <boxGeometry args={[0.07, 0.72, 0.07]} />
+              <meshStandardMaterial color="#334155" roughness={0.6} />
+            </mesh>
+          ))}
+
+          {/* Silla ergonómica */}
+          <group position={[0.2, 0, -1.35]}>
+            <mesh position={[0, 0.42, 0]}>
+              <boxGeometry args={[0.52, 0.08, 0.48]} />
+              <meshStandardMaterial color="#374151" roughness={0.85} />
+            </mesh>
+            <mesh position={[0, 0.78, 0.22]}>
+              <boxGeometry args={[0.48, 0.65, 0.08]} />
+              <meshStandardMaterial color="#1F2937" roughness={0.85} />
+            </mesh>
+            <mesh position={[0, 0.2, 0]}>
+              <cylinderGeometry args={[0.04, 0.04, 0.38, 8]} />
+              <meshStandardMaterial color="#475569" metalness={0.5} roughness={0.4} />
+            </mesh>
+            <mesh position={[0, 0.04, 0]}>
+              <cylinderGeometry args={[0.28, 0.28, 0.05, 10]} />
+              <meshStandardMaterial color="#1E293B" roughness={0.7} />
+            </mesh>
+          </group>
+
+          {/* Ventana grande trasera */}
+          <group position={[0.2, 1.82, -2.98]}>
+            <mesh>
+              <boxGeometry args={[2.3, 1.35, 0.06]} />
+              <meshStandardMaterial color="#FFFFFF" roughness={0.6} />
+            </mesh>
+            <mesh position={[0, 0, 0.035]}>
+              <planeGeometry args={[2.1, 1.16]} />
+              <meshStandardMaterial
+                color={windowColor}
+                emissive={windowColor}
+                emissiveIntensity={period === 'valle' ? 0.35 : 0.65}
+              />
+            </mesh>
+          </group>
+
+          {/* Cama acogedora a la izquierda */}
+          <group position={[-1.65, 0, 1.35]}>
+            <mesh position={[0, 0.2, 0]}>
+              <boxGeometry args={[1.65, 0.32, 2.05]} />
+              <meshStandardMaterial color="#8B6F52" roughness={0.78} />
+            </mesh>
+            <mesh position={[0, 0.4, 0]}>
+              <boxGeometry args={[1.55, 0.2, 1.95]} />
+              <meshStandardMaterial color="#FAF7F2" roughness={0.92} />
+            </mesh>
+            <mesh position={[0, 0.43, 0.35]}>
+              <boxGeometry args={[1.58, 0.18, 1.25]} />
+              <meshStandardMaterial color="#5F8D8B" roughness={0.92} />
+            </mesh>
+            <mesh position={[-0.36, 0.56, -0.7]}>
+              <boxGeometry args={[0.58, 0.14, 0.38]} />
+              <meshStandardMaterial color="#FFFFFF" roughness={0.92} />
+            </mesh>
+            <mesh position={[0.36, 0.56, -0.7]}>
+              <boxGeometry args={[0.58, 0.14, 0.38]} />
+              <meshStandardMaterial color="#FFFFFF" roughness={0.92} />
+            </mesh>
+          </group>
+
+          {/* Estantería */}
+          <group position={[-2.48, 0, -2.05]}>
+            <mesh position={[0, 1.0, 0]}>
+              <boxGeometry args={[0.72, 2.0, 0.36]} />
+              <meshStandardMaterial color="#D6B28E" roughness={0.75} />
+            </mesh>
+            {[0.45, 0.9, 1.35, 1.75].map((y, idx) => (
+              <mesh key={idx} position={[0, y, 0.12]}>
+                <boxGeometry args={[0.54, 0.2, 0.16]} />
+                <meshStandardMaterial
+                  color={idx % 2 === 0 ? '#10B981' : '#F59E0B'}
+                  roughness={0.8}
+                />
+              </mesh>
+            ))}
+          </group>
+        </group>
+      )}
+
+      {roomId === 'lavadero' && (
+        <group>
+          {/* Encimera de planchado y almacenaje */}
+          <mesh position={[1.85, 0.41, -2.35]}>
+            <boxGeometry args={[1.4, 0.82, 0.72]} />
+            <meshStandardMaterial color="#CBD5E1" roughness={0.62} />
+          </mesh>
+          <mesh position={[1.85, 0.83, -2.35]}>
+            <boxGeometry args={[1.46, 0.05, 0.78]} />
+            <meshStandardMaterial color="#F8FAFC" roughness={0.45} />
+          </mesh>
+
+          {/* Estantería metálica superior */}
+          <mesh position={[-1.4, 1.85, -2.72]}>
+            <boxGeometry args={[2.3, 0.06, 0.38]} />
+            <meshStandardMaterial color="#94A3B8" metalness={0.4} roughness={0.45} />
+          </mesh>
+          <mesh position={[-1.85, 2.06, -2.72]}>
+            <boxGeometry args={[0.38, 0.34, 0.28]} />
+            <meshStandardMaterial color="#38BDF8" roughness={0.6} />
+          </mesh>
+          <mesh position={[-1.1, 2.02, -2.72]}>
+            <boxGeometry args={[0.45, 0.26, 0.3]} />
+            <meshStandardMaterial color="#10B981" roughness={0.6} />
+          </mesh>
+
+          {/* Puerta de garaje seccional en pared izquierda */}
+          <group position={[-2.98, 1.25, -0.95]} rotation={[0, Math.PI / 2, 0]}>
+            <mesh>
+              <boxGeometry args={[2.25, 2.4, 0.06]} />
+              <meshStandardMaterial color="#CBD5E1" roughness={0.55} />
+            </mesh>
+            {[-0.8, -0.4, 0, 0.4, 0.8].map((y, idx) => (
+              <mesh key={idx} position={[0, y, 0.036]}>
+                <boxGeometry args={[2.16, 0.03, 0.015]} />
+                <meshStandardMaterial color="#94A3B8" />
+              </mesh>
+            ))}
+          </group>
+
+          {/* Ventana técnica alta pared trasera */}
+          <group position={[0.45, 2.35, -2.98]}>
+            <mesh>
+              <boxGeometry args={[1.65, 0.65, 0.06]} />
+              <meshStandardMaterial color="#FFFFFF" roughness={0.6} />
+            </mesh>
+            <mesh position={[0, 0, 0.035]}>
+              <planeGeometry args={[1.5, 0.5]} />
+              <meshStandardMaterial
+                color={windowColor}
+                emissive={windowColor}
+                emissiveIntensity={period === 'valle' ? 0.3 : 0.6}
+              />
             </mesh>
           </group>
         </group>

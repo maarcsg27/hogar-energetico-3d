@@ -1,0 +1,79 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { ComparisonPanel } from '../../components/ui/ComparisonPanel';
+import { COMPARISONS } from '../../data/comparisons';
+import { SITE_CONFIG } from '../../config/site';
+
+const ROOM_LABELS: Record<string, string> = {
+  cocina: 'Cocina',
+  salon: 'Salón',
+  bano: 'Baño',
+  despacho: 'Despacho',
+  lavadero: 'Lavadero',
+};
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'WebApplication',
+  name: `Comparador de electrodomésticos — ${SITE_CONFIG.brandName}`,
+  url: `${SITE_CONFIG.siteUrl}/comparativas`,
+  applicationCategory: 'UtilityApplication',
+  operatingSystem: 'All',
+  inLanguage: 'es-ES',
+};
+---
+
+<BaseLayout
+  title="Comparativas de consumo: electrodoméstico vs electrodoméstico | Hogar Energético 3D"
+  description="Compara cara a cara 60 electrodomésticos en €/mes, €/año y plazo de amortización. 26 duelos listos para consultar con tarifas PVPC y 2.0TD de España."
+  canonicalPath="/comparativas"
+  jsonLd={jsonLd}
+>
+  <nav class="text-xs text-[#6B7280] mb-3 flex items-center gap-1.5">
+    <a href="/" class="hover:text-[#10B981]">Inicio</a>
+    <span>/</span>
+    <span class="text-[#1F2937] font-semibold">Comparativas</span>
+  </nav>
+
+  <section class="mb-6">
+    <h1 class="text-2xl sm:text-4xl font-extrabold text-[#1F2937]">
+      Comparador interactivo: aparato vs. aparato
+    </h1>
+    <p class="text-sm sm:text-base text-[#6B7280] mt-1.5 max-w-3xl">
+      Elige cualquier pareja de electrodomésticos para ver cuánto gastan al mes, al año y a 10 años,
+      junto con el plazo de amortización estimado en España.
+    </p>
+  </section>
+
+  <ComparisonPanel
+    client:idle
+    initialAId="horno-elec"
+    initialBId="freidora-aire"
+    initialUpgradeCostEur={85}
+  />
+
+  <section class="mt-12">
+    <h2 class="text-xl sm:text-2xl font-extrabold text-[#1F2937] mb-4">
+      Los 26 duelos energéticos más buscados
+    </h2>
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+      {COMPARISONS.map((comp) => (
+        <a
+          href={`/comparativas/${comp.slug}`}
+          class="card-warm p-4 hover:border-[#10B981] transition flex flex-col justify-between gap-2"
+        >
+          <div>
+            <span class="text-[11px] font-bold uppercase text-[#F59E0B]">
+              {ROOM_LABELS[comp.roomId] ?? comp.roomId}
+            </span>
+            <h3 class="text-sm sm:text-base font-extrabold text-[#1F2937] mt-1 leading-snug">
+              {comp.shortTitle}
+            </h3>
+            <p class="text-xs text-[#6B7280] mt-1.5 line-clamp-2">{comp.description}</p>
+          </div>
+          <span class="text-xs font-bold text-[#10B981]">Ver comparativa y tabla →</span>
+        </a>
+      ))}
+    </div>
+  </section>
+</BaseLayout>

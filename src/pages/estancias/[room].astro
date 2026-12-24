@@ -2,26 +2,27 @@
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import { SimulatorApp } from '../../components/ui/SimulatorApp';
 import { getAppliancesByRoom } from '../../data/appliances';
-import { PHASE1_ROOMS } from '../../data/rooms';
+import { ACTIVE_ROOMS } from '../../data/rooms';
 import { ROOM_FAQS } from '../../data/faqs';
 import pvpcFallback from '../../data/pvpc-fallback.json';
 import { calculateApplianceCost } from '../../lib/energy-engine';
 import { formatEur, formatWatts } from '../../lib/format';
 import { SITE_CONFIG } from '../../config/site';
 import type { RoomDef, TariffConfig } from '../../lib/types';
+import type { ActiveRoom } from '../../store/houseStore';
 
 export function getStaticPaths() {
-  return PHASE1_ROOMS.map((room) => ({
+  return ACTIVE_ROOMS.map((room) => ({
     params: { room: room.slug },
     props: { room },
   }));
 }
 
 const { room } = Astro.props as { room: RoomDef };
-const roomId = room.id as 'cocina' | 'salon';
+const roomId = room.id as ActiveRoom;
 const appliances = getAppliancesByRoom(room.id);
 const faqs = ROOM_FAQS[roomId];
-const otherRoom = PHASE1_ROOMS.find((r) => r.id !== room.id);
+const otherRooms = ACTIVE_ROOMS.filter((r) => r.id !== room.id);
 
 const defaultTariff: TariffConfig = {
   mode: 'pvpc',
@@ -167,22 +168,17 @@ const jsonLd = [
     </div>
   </section>
 
-  {otherRoom && (
-    <section class="mt-10 card-warm p-5 flex flex-wrap items-center justify-between gap-3">
-      <div>
-        <p class="text-xs font-semibold uppercase tracking-wider text-[#6B7280]">
-          Siguiente estancia
-        </p>
-        <p class="text-base font-extrabold text-[#1F2937]">
-          Explora también el consumo de tu {otherRoom.name}
-        </p>
-      </div>
-      <a
-        href={`/estancias/${otherRoom.slug}`}
-        class="px-4 py-2 rounded-xl bg-[#10B981] hover:bg-[#059669] text-white text-sm font-semibold transition"
-      >
-        Ir a {otherRoom.name} →
-      </a>
-    </section>
-  )}
+  <section class="mt-10">
+    <h2 class="text-lg font-extrabold text-[#1F2937] mb-3">Otras estancias del simulador</h2>
+    <div class="flex flex-wrap gap-2">
+      {otherRooms.map((r) => (
+        <a
+          href={`/estancias/${r.slug}`}
+          class="card-warm px-4 py-2 text-xs sm:text-sm font-semibold text-[#1F2937] hover:border-[#10B981] transition"
+        >
+          {r.name} →
+        </a>
+      ))}
+    </div>
+  </section>
 </BaseLayout>

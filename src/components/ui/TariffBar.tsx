@@ -1,56 +1,95 @@
-import React from 'react';
-import { Home, Info, Zap } from 'lucide-react';
+import React, { useState } from 'react';
+import { Check, Home, Info, Share2, Zap } from 'lucide-react';
 import type { TariffConfig, TariffMode } from '../../lib/types';
-import type { ActivePhase1Room } from '../../store/houseStore';
+import type { ActiveRoom } from '../../store/houseStore';
 import { formatKw } from '../../lib/format';
 
 interface TariffBarProps {
-  activeRoomId: ActivePhase1Room;
+  activeRoomId: ActiveRoom;
   tariff: TariffConfig;
-  onRoomChange: (roomId: ActivePhase1Room) => void;
+  onRoomChange: (roomId: ActiveRoom) => void;
   onTariffChange: (patch: Partial<TariffConfig>) => void;
+  onShare?: () => Promise<boolean>;
 }
 
-const POWER_OPTIONS = [3.45, 4.6, 5.75, 6.9];
+const POWER_OPTIONS = [3.45, 4.6, 5.75, 6.9, 9.2];
+
+const ROOM_TABS: Array<{ id: ActiveRoom; label: string }> = [
+  { id: 'cocina', label: 'Cocina' },
+  { id: 'salon', label: 'Salón' },
+  { id: 'bano', label: 'Baño' },
+  { id: 'despacho', label: 'Despacho' },
+  { id: 'lavadero', label: 'Lavadero' },
+];
 
 export const TariffBar: React.FC<TariffBarProps> = ({
   activeRoomId,
   tariff,
   onRoomChange,
   onTariffChange,
+  onShare,
 }) => {
+  const [copied, setCopied] = useState(false);
+
+  const handleShareClick = async () => {
+    if (!onShare) return;
+    const ok = await onShare();
+    if (ok) {
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2600);
+    }
+  };
+
   return (
     <div className="card-warm p-3 sm:p-4 flex flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        {/* Selector de estancia */}
-        <div className="flex items-center gap-1.5 bg-[#FAF7F2] p-1 rounded-xl border border-[#E7E1D8]">
-          <button
-            type="button"
-            onClick={() => onRoomChange('cocina')}
-            className={`px-3 py-1.5 rounded-lg text-sm font-semibold transition flex items-center gap-1.5 cursor-pointer ${
-              activeRoomId === 'cocina'
-                ? 'bg-[#10B981] text-white shadow-sm'
-                : 'text-[#1F2937] hover:bg-white'
-            }`}
-          >
-            <Home className="w-4 h-4" />
-            Cocina
-          </button>
-          <button
-            type="button"
-            onClick={() => onRoomChange('salon')}
-            className={`px-3 py-1.5 rounded-lg text-sm font-semibold transition flex items-center gap-1.5 cursor-pointer ${
-              activeRoomId === 'salon'
-                ? 'bg-[#10B981] text-white shadow-sm'
-                : 'text-[#1F2937] hover:bg-white'
-            }`}
-          >
-            <Home className="w-4 h-4" />
-            Salón
-          </button>
+        {/* Selector de las 5 estancias */}
+        <div className="flex items-center gap-1 bg-[#FAF7F2] p-1 rounded-xl border border-[#E7E1D8] overflow-x-auto max-w-full scrollbar-thin">
+          {ROOM_TABS.map((tab) => (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => onRoomChange(tab.id)}
+              className={`shrink-0 px-2.5 sm:px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 cursor-pointer ${
+                activeRoomId === tab.id
+                  ? 'bg-[#10B981] text-white shadow-sm'
+                  : 'text-[#1F2937] hover:bg-white'
+              }`}
+            >
+              <Home className="w-3.5 h-3.5 hidden sm:inline" />
+              {tab.label}
+            </button>
+          ))}
         </div>
 
-        {/* Selector de tarifa */}
+        {/* Botón compartir casa */}
+        {onShare && (
+          <button
+            type="button"
+            onClick={handleShareClick}
+            className={`px-3 py-1.5 rounded-xl border text-xs sm:text-sm font-semibold flex items-center gap-1.5 transition cursor-pointer shrink-0 ${
+              copied
+                ? 'bg-[#ECFDF5] border-[#10B981] text-[#047857]'
+                : 'bg-white border-[#E7E1D8] hover:border-[#10B981] text-[#1F2937]'
+            }`}
+          >
+            {copied ? (
+              <>
+                <Check className="w-3.5 h-3.5" />
+                Enlace copiado
+              </>
+            ) : (
+              <>
+                <Share2 className="w-3.5 h-3.5 text-[#10B981]" />
+                Compartir casa
+              </>
+            )}
+          </button>
+        )}
+      </div>
+
+      {/* Selector de tarifa + potencia + impuestos */}
+      <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[#E7E1D8]">
         <div className="flex flex-wrap items-center gap-2">
           <div className="flex items-center gap-1 bg-[#FAF7F2] p-1 rounded-xl border border-[#E7E1D8]">
             {(
@@ -75,7 +114,6 @@ export const TariffBar: React.FC<TariffBarProps> = ({
             ))}
           </div>
 
-          {/* Potencia contratada */}
           <label className="flex items-center gap-1.5 text-xs sm:text-sm text-[#6B7280] bg-[#FAF7F2] px-2.5 py-1.5 rounded-xl border border-[#E7E1D8]">
             <Zap className="w-3.5 h-3.5 text-[#F59E0B]" />
             <span className="hidden sm:inline">Potencia:</span>
@@ -95,7 +133,6 @@ export const TariffBar: React.FC<TariffBarProps> = ({
             </select>
           </label>
 
-          {/* Toggle impuestos */}
           <button
             type="button"
             onClick={() => onTariffChange({ includeTaxes: !tariff.includeTaxes })}
@@ -109,9 +146,14 @@ export const TariffBar: React.FC<TariffBarProps> = ({
             {tariff.includeTaxes ? '✓ Impuestos incl.' : 'Sin impuestos'}
           </button>
         </div>
+
+        {tariff.mode === 'pvpc' && (
+          <span className="text-[11px] text-[#6B7280]">
+            PVPC ref.: <strong className="text-[#1F2937]">{tariff.pvpcDate}</strong>
+          </span>
+        )}
       </div>
 
-      {/* Controles editables según modo */}
       {tariff.mode === '20td' && (
         <div className="flex flex-wrap items-center gap-3 pt-2 border-t border-[#E7E1D8] text-xs sm:text-sm">
           <span className="text-[#6B7280] font-medium">Precios 2.0TD (€/kWh):</span>
@@ -180,15 +222,6 @@ export const TariffBar: React.FC<TariffBarProps> = ({
           <span className="text-[#6B7280] flex items-center gap-1">
             <Info className="w-3.5 h-3.5" />
             Mismo precio las 24 h (sin discriminación horaria).
-          </span>
-        </div>
-      )}
-
-      {tariff.mode === 'pvpc' && (
-        <div className="flex items-center justify-between gap-2 pt-1.5 border-t border-[#E7E1D8] text-xs text-[#6B7280]">
-          <span>
-            Curva PVPC cargada: <strong className="text-[#1F2937]">{tariff.pvpcDate}</strong> ·
-            Valores orientativos antes de peajes variables.
           </span>
         </div>
       )}

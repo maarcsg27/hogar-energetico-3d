@@ -1,10 +1,11 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Box, Flame, Layers } from 'lucide-react';
+import { Box, Flame, Map } from 'lucide-react';
 import { APPLIANCE_MAP, getAppliancesByRoom } from '../../data/appliances';
 import { getRoomById } from '../../data/rooms';
 import { calculateHouseSummary } from '../../lib/energy-engine';
 import { evaluateAvatarReaction } from '../../lib/avatar-rules';
-import { type ActivePhase1Room, useHouseStore } from '../../store/houseStore';
+import { buildShareUrl, decodeShareState } from '../../lib/share-url';
+import { type ActiveRoom, useHouseStore } from '../../store/houseStore';
 import { HouseScene } from '../scene3d/HouseScene';
 import { TariffBar } from './TariffBar';
 import { ResultsPanel } from './ResultsPanel';
@@ -15,7 +16,7 @@ import { HourlyChart } from './HourlyChart';
 import { AdSlot } from './AdSlot';
 
 interface SimulatorAppProps {
-  initialRoom?: ActivePhase1Room;
+  initialRoom?: ActiveRoom;
   initialApplianceId?: string;
 }
 
@@ -33,6 +34,8 @@ export const SimulatorApp: React.FC<SimulatorAppProps> = ({
     viewMode,
     recentEvent,
     initialize,
+    loadFromShareState,
+    exportShareState,
     setActiveRoom,
     selectInstance,
     addApplianceToSlot,
@@ -54,8 +57,42 @@ export const SimulatorApp: React.FC<SimulatorAppProps> = ({
   const handleAutoFallback = useCallback(() => setViewMode('2d'), [setViewMode]);
 
   useEffect(() => {
+    if (typeof window !== 'undefined') {
+      const stateParam = new URLSearchParams(window.location.search).get('state');
+      if (stateParam) {
+        const decoded = decodeShareState(stateParam);
+        if (decoded) {
+          loadFromShareState(decoded);
+          return;
+        }
+      }
+    }
     initialize(initialRoom, initialApplianceId);
-  }, [initialize, initialRoom, initialApplianceId]);
+  }, [initialize, loadFromShareState, initialRoom, initialApplianceId]);
+
+  const handleShare = useCallback(async () => {
+    if (typeof window === 'undefined') return false;
+    const shareUrl = buildShareUrl(
+      `${window.location.origin}${window.location.pathname}`,
+      exportShareState()
+    );
+    window.history.replaceState(null, '', shareUrl);
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(shareUrl);
+      } else {
+        const input = document.createElement('input');
+        input.value = shareUrl;
+        document.body.appendChild(input);
+        input.select();
+        document.execCommand('copy');
+        document.body.removeChild(input);
+      }
+      return true;
+    } catch {
+      return true;
+    }
+  }, [exportShareState]);
 
   const currentRoom = getRoomById(activeRoomId) ?? getRoomById('cocina')!;
   const roomAppliances = useMemo(() => getAppliancesByRoom(activeRoomId), [activeRoomId]);
@@ -108,11 +145,12 @@ export const SimulatorApp: React.FC<SimulatorAppProps> = ({
           setActiveRoom(room);
         }}
         onTariffChange={setTariff}
+        onShare={handleShare}
       />
 
-      {/* Bloque principal: Diorama 3D/2D + Resultados en vivo */}
+      {/* Bloque principal: Diorama 3D / Plano superior 2D + Resultados en vivo */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
-        <div className="lg:col-span-8 card-warm overflow-hidden relative min-h-[400px] sm:min-h-[480px] h-[420px] sm:h-[500px] bg-[#FAF7F2]">
+        <div className="lg:col-span-8 card-warm overflow-hidden relative min-h-[420px] sm:min-h-[480px] h-[440px] sm:h-[500px] bg-[#FAF7F2]">
           <HouseScene
             room={currentRoom}
             placed={placedInRoom}
@@ -140,13 +178,13 @@ export const SimulatorApp: React.FC<SimulatorAppProps> = ({
               >
                 {viewMode === '3d' ? (
                   <>
-                    <Layers className="w-3.5 h-3.5 text-[#3B82F6]" />
-                    Modo 2D ligero
+                    <Map className="w-3.5 h-3.5 text-[#3B82F6]" />
+                    Plano superior 2D
                   </>
                 ) : (
                   <>
                     <Box className="w-3.5 h-3.5 text-[#10B981]" />
-                    Modo 3D
+                    Vista 3D
                   </>
                 )}
               </button>
@@ -165,13 +203,15 @@ export const SimulatorApp: React.FC<SimulatorAppProps> = ({
               </button>
             </div>
 
-            <span className="hidden sm:inline-flex px-2.5 py-1 rounded-lg bg-white/85 border border-[#E7E1D8] text-[11px] font-medium text-[#6B7280] backdrop-blur-sm">
-              Arrastra para rotar · Rueda para zoom
-            </span>
+            {viewMode === '3d' && (
+              <span className="hidden sm:inline-flex px-2.5 py-1 rounded-lg bg-white/85 border border-[#E7E1D8] text-[11px] font-medium text-[#6B7280] backdrop-blur-sm">
+                Arrastra para rotar · Rueda para zoom
+              </span>
+            )}
           </div>
 
-          {/* Leyenda de aura térmica */}
-          {thermalAuraEnabled && (
+          {/* Leyenda de aura térmica (solo en 3D para no invadir el plano cenital) */}
+          {thermalAuraEnabled && viewMode === '3d' && (
             <div className="absolute top-14 left-3 bg-white/92 backdrop-blur-sm border border-[#E7E1D8] rounded-xl px-2.5 py-1.5 flex flex-wrap gap-2 text-[10px] font-semibold text-[#1F2937] shadow-sm pointer-events-none">
               <span className="flex items-center gap-1">
                 <span className="w-2 h-2 rounded-full bg-[#10B981]" /> &lt;3 €
@@ -206,7 +246,7 @@ export const SimulatorApp: React.FC<SimulatorAppProps> = ({
                   Cerrar
                 </button>
               </div>
-              <div className="flex flex-col gap-1.5">
+              <div className="flex flex-col gap-1.5 max-h-56 overflow-y-auto scrollbar-thin">
                 {slotPickerOptions.map((def) => (
                   <button
                     key={def.id}
