@@ -471,19 +471,13 @@ export const useHouseStore = create<HouseStoreState>((set, get) => ({
     const oldDef = APPLIANCE_MAP[current.applianceId];
 
     const oldCost = oldDef
-      ? calculateApplianceCost(
-          { ...current, state: current.billState ?? current.state },
-          oldDef,
-          tariff
-        ).costMonthEur
+      ? calculateApplianceCost({ ...current, state: 'on' }, oldDef, tariff).costMonthEur
       : 0;
     const riId = current.roomInstanceId ?? get().activeRoomInstanceId;
-    const nextBillState = current.billState ?? current.state;
     const nextItem: PlacedAppliance = {
       ...current,
       instanceId: nextInstanceId(riId, current.slotId, newDef.id),
       applianceId: newDef.id,
-      billState: nextBillState,
       energyClass: newDef.defaultEnergyClass,
       hoursPerDay:
         current.applianceId === 'horno-elec' && newDef.id === 'freidora-aire'
@@ -493,7 +487,7 @@ export const useHouseStore = create<HouseStoreState>((set, get) => ({
       customWatts: undefined,
     };
     const newCost = calculateApplianceCost(
-      { ...nextItem, state: nextItem.billState ?? nextItem.state },
+      { ...nextItem, state: 'on' },
       newDef,
       tariff
     ).costMonthEur;
@@ -521,12 +515,12 @@ export const useHouseStore = create<HouseStoreState>((set, get) => ({
 
     const updated: PlacedAppliance = { ...current, ...patch };
     const oldCost = calculateApplianceCost(
-      { ...current, state: current.billState ?? current.state },
+      { ...current, state: 'on' },
       def,
       tariff
     ).costMonthEur;
     const newCost = calculateApplianceCost(
-      { ...updated, state: updated.billState ?? updated.state },
+      { ...updated, state: 'on' },
       def,
       tariff
     ).costMonthEur;
@@ -584,26 +578,25 @@ export const useHouseStore = create<HouseStoreState>((set, get) => ({
 
   turnOffAllStandby: (allHouse = false) => {
     const { placedAppliances, activeRoomInstanceId, tariff } = get();
+    const taxMult = tariff.includeTaxes ? 1.0511269 * 1.21 : 1;
     let savedEur = 0;
     const nextList = placedAppliances.map((item) => {
       const inTarget = allHouse || item.roomInstanceId === activeRoomInstanceId;
-      const effectiveBill = item.billState ?? item.state;
-      if (inTarget && (effectiveBill === 'standby' || item.state === 'standby')) {
-        const def = APPLIANCE_MAP[item.applianceId];
-        if (def && effectiveBill === 'standby') {
-          savedEur += calculateApplianceCost(
-            { ...item, state: 'standby' },
-            def,
-            tariff
-          ).costMonthEur;
-        }
-        return {
-          ...item,
-          billState: effectiveBill === 'standby' ? ('off' as const) : effectiveBill,
-          state: item.state === 'standby' ? ('off' as const) : item.state,
-        };
+      if (!inTarget) return item;
+
+      const def = APPLIANCE_MAP[item.applianceId];
+      if (!def || (def.standbyWatts <= 0 && item.state !== 'standby')) return item;
+
+      if (!item.avoidStandby && def.standbyWatts > 0) {
+        const res = calculateApplianceCost({ ...item, state: 'on' }, def, tariff);
+        savedEur += res.standbyKwhDay * res.effectivePricePerKwh * taxMult * 30;
       }
-      return item;
+
+      return {
+        ...item,
+        avoidStandby: true,
+        state: item.state === 'standby' ? ('off' as const) : item.state,
+      };
     });
     set({
       placedAppliances: nextList,

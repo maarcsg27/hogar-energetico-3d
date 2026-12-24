@@ -592,9 +592,10 @@ export const SimulatorApp: React.FC<SimulatorAppProps> = ({
             Previsión de gasto energético diario, semanal, mensual y anual
           </h2>
           <p className="text-xs sm:text-sm text-[#6B7280] mt-0.5 max-w-3xl">
-            Este cálculo es independiente del interruptor rápido en directo: aquí configuras tu
-            <strong> rutina real de uso</strong> (etiqueta energética, horas al día, franja valle /
-            llano / punta y eliminación de standby) para estimar tu factura y cuánto ahorrarías.
+            Sin botones de encendido ni apagado: simplemente indica el{' '}
+            <strong>tiempo de uso diario y la frecuencia</strong> (de 1 a 7 días/semana o uso
+            esporádico), junto a la etiqueta energética y la franja horaria, para calcular tu
+            previsión de gasto real y tu ahorro.
           </p>
         </div>
 

@@ -1,6 +1,7 @@
 import React from 'react';
 import { Moon, Plus, RotateCcw, Sun, Sunset } from 'lucide-react';
 import type { ApplianceDef, HouseRoomInstance, PlacedAppliance } from '../../lib/types';
+import { formatHours } from '../../lib/format';
 import type { PeriodPreview } from '../../store/houseStore';
 
 interface CatalogBarProps {
@@ -127,14 +128,19 @@ export const CatalogBar: React.FC<CatalogBarProps> = ({
         {roomAppliances.map((def) => {
           const placed = placedByAppliance.get(def.id);
           const isSelected = placed && placed.instanceId === selectedInstanceId;
-          const billState = placed ? (placed.billState ?? placed.state) : null;
-          const dotColor = !placed
-            ? 'bg-[#D6CEC2]'
-            : billState === 'on'
-            ? 'bg-[#10B981]'
-            : billState === 'standby'
-            ? 'bg-[#F59E0B]'
-            : 'bg-[#9CA3AF]';
+          const isSporadic =
+            placed ? placed.daysPerWeek < 1 || !Number.isInteger(placed.daysPerWeek) : false;
+          const usageLabel = !placed
+            ? ''
+            : placed.hoursPerDay === 0
+            ? 'Sin uso'
+            : placed.hoursPerDay === 24 && placed.daysPerWeek === 7
+            ? '24 h · diario'
+            : isSporadic
+            ? `${formatHours(placed.hoursPerDay)} · esporádico`
+            : `${formatHours(placed.hoursPerDay)} · ${
+                placed.daysPerWeek === 7 ? 'diario' : `${placed.daysPerWeek} d/sem`
+              }`;
 
           return (
             <button
@@ -149,18 +155,18 @@ export const CatalogBar: React.FC<CatalogBarProps> = ({
                   : 'border-dashed border-[#D6CEC2] bg-[#FAF7F2] hover:bg-white hover:border-[#10B981]'
               }`}
             >
-              <span className={`w-2.5 h-2.5 rounded-full shrink-0 ${dotColor}`} />
+              <span
+                className={`w-2.5 h-2.5 rounded-full shrink-0 ${
+                  placed ? 'bg-[#10B981]' : 'bg-[#D6CEC2]'
+                }`}
+              />
               <div className="leading-tight">
                 <p className="text-xs font-semibold text-[#1F2937] whitespace-nowrap">
                   {def.shortName}
                 </p>
-                <p className="text-[10px] text-[#6B7280] whitespace-nowrap flex items-center gap-0.5">
+                <p className="text-[10px] text-[#6B7280] whitespace-nowrap flex items-center gap-0.5 tabular-nums">
                   {placed ? (
-                    billState === 'on'
-                      ? 'En rutina'
-                      : billState === 'standby'
-                      ? 'Solo standby'
-                      : 'Sin uso'
+                    usageLabel
                   ) : (
                     <>
                       <Plus className="w-2.5 h-2.5" /> Añadir

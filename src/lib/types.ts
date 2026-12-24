@@ -107,6 +107,8 @@ export interface PlacedAppliance {
   state: ApplianceState;
   /** Estado habitual en la rutina para el simulador de gasto (diario/semanal/mensual/anual) */
   billState?: ApplianceState;
+  /** Si el usuario desenchufa o usa regleta para eliminar el consumo en espera (standby) */
+  avoidStandby?: boolean;
   energyClass: EnergyClass;
   hoursPerDay: number;
   daysPerWeek: number;

@@ -220,5 +220,39 @@ describe('energy-engine', () => {
     const billPlaced = toBillPlacedList(defaultHouse);
     const billSummary = calculateHouseSummary(billPlaced, APPLIANCE_MAP, baseTariff);
     expect(billSummary.totalCostMonthEur).toBeGreaterThan(100);
+    expect(billPlaced.every((p) => p.state === 'on')).toBe(true);
+  });
+
+  it('supports sporadic frequency (0.5 d/week = half of 1 d/week active energy)', () => {
+    const def = APPLIANCE_MAP['horno-elec'];
+    const weekly1 = calculateApplianceCost(
+      makePlaced({ applianceId: 'horno-elec', state: 'on', hoursPerDay: 1, daysPerWeek: 1 }),
+      def,
+      baseTariff
+    );
+    const sporadicHalf = calculateApplianceCost(
+      makePlaced({ applianceId: 'horno-elec', state: 'on', hoursPerDay: 1, daysPerWeek: 0.5 }),
+      def,
+      baseTariff
+    );
+    expect(sporadicHalf.activeKwhDay).toBeCloseTo(weekly1.activeKwhDay * 0.5, 6);
+  });
+
+  it('zeroes standby energy when avoidStandby is true while keeping active usage', () => {
+    const def = APPLIANCE_MAP['consola']; // standbyWatts: 10
+    const withStandby = calculateApplianceCost(
+      makePlaced({ applianceId: 'consola', state: 'on', hoursPerDay: 2, daysPerWeek: 7, avoidStandby: false }),
+      def,
+      baseTariff
+    );
+    const noStandby = calculateApplianceCost(
+      makePlaced({ applianceId: 'consola', state: 'on', hoursPerDay: 2, daysPerWeek: 7, avoidStandby: true }),
+      def,
+      baseTariff
+    );
+    expect(withStandby.standbyKwhDay).toBeGreaterThan(0);
+    expect(noStandby.standbyKwhDay).toBe(0);
+    expect(noStandby.activeKwhDay).toBeCloseTo(withStandby.activeKwhDay, 6);
+    expect(noStandby.costMonthEur).toBeLessThan(withStandby.costMonthEur);
   });
 });

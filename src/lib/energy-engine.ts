@@ -146,12 +146,12 @@ export function calculateApplianceCost(
     standbyKwhDay = 0;
   } else if (placed.state === 'standby') {
     activeKwhDay = 0;
-    standbyKwhDay = (def.standbyWatts * 24) / 1000;
+    standbyKwhDay = placed.avoidStandby ? 0 : (def.standbyWatts * 24) / 1000;
   } else {
     const dailyOnHours = clamp(placed.hoursPerDay, 0, 24) * usageFactor;
     activeKwhDay = (effectiveWatts * def.dutyCycle * dailyOnHours) / 1000;
     const standbyHours = Math.max(0, 24 - dailyOnHours);
-    standbyKwhDay = (def.standbyWatts * standbyHours) / 1000;
+    standbyKwhDay = placed.avoidStandby ? 0 : (def.standbyWatts * standbyHours) / 1000;
   }
 
   const totalKwhDay = activeKwhDay + standbyKwhDay;
@@ -180,11 +180,7 @@ export function calculateApplianceCost(
 }
 
 export function toBillPlacedList(placedList: PlacedAppliance[]): PlacedAppliance[] {
-  return placedList.map((p) =>
-    p.billState !== undefined && p.billState !== p.state
-      ? { ...p, state: p.billState }
-      : p
-  );
+  return placedList.map((p) => ({ ...p, state: 'on' as const }));
 }
 
 export function calculateLivePower(
@@ -310,7 +306,7 @@ export function calculateHouseSummary(
   const taxMult = tariff.includeTaxes ? TAX_MULTIPLIER : 1;
 
   const tips: HouseSavingTip[] = [];
-  const standbyInstances: PlacedAppliance[] = [];
+  let standbyContributingCount = 0;
 
   for (const placed of placedList) {
     const def = applianceMap[placed.applianceId];
@@ -323,8 +319,8 @@ export function calculateHouseSummary(
     totalCostDayEur += result.costDayEur;
     totalStandbyCostDayEur += result.standbyKwhDay * result.effectivePricePerKwh * taxMult;
 
-    if (placed.state === 'standby' && def.standbyWatts > 0) {
-      standbyInstances.push(placed);
+    if (result.standbyKwhDay > 0) {
+      standbyContributingCount += 1;
     }
 
     if (placed.state === 'on') {
@@ -441,19 +437,14 @@ export function calculateHouseSummary(
   }
 
   const standbyCostMonthEur = totalStandbyCostDayEur * 30;
-  if (standbyInstances.length >= 2 && standbyCostMonthEur >= 0.8) {
-    const pureStandbySaving = standbyInstances.reduce((acc, placed) => {
-      return acc + (byInstance[placed.instanceId]?.costMonthEur ?? 0);
-    }, 0);
-    if (pureStandbySaving >= 0.5) {
-      tips.push({
-        id: 'turn-off-standby',
-        title: `Apagar ${standbyInstances.length} aparatos en standby`,
-        detail: 'Elimina el consumo fantasma usando regleta con interruptor.',
-        monthlySavingEur: pureStandbySaving,
-        actionType: 'turn_off_standby',
-      });
-    }
+  if (standbyContributingCount >= 2 && standbyCostMonthEur >= 0.8) {
+    tips.push({
+      id: 'turn-off-standby',
+      title: `Eliminar standby en ${standbyContributingCount} aparatos`,
+      detail: 'Elimina el consumo fantasma usando regleta con interruptor.',
+      monthlySavingEur: standbyCostMonthEur,
+      actionType: 'turn_off_standby',
+    });
   }
 
   const topTips = tips
