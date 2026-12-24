@@ -1,6 +1,6 @@
 import React, { Component, useEffect, useMemo, useRef, useState } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
-import { ContactShadows, Html, OrbitControls } from '@react-three/drei';
+import { ContactShadows, OrbitControls } from '@react-three/drei';
 import * as THREE from 'three';
 import type {
   ApplianceCostResult,
@@ -116,20 +116,55 @@ const CameraRig: React.FC<{
     const goal = goalRef.current;
     if (!goal || !controlsRef.current) return;
 
-    const alpha = Math.min(1, delta * 5.2);
+    const alpha = Math.min(1, delta * 5.8);
     camera.position.lerp(goal.pos, alpha);
     controlsRef.current.target.lerp(goal.target, alpha);
     controlsRef.current.update();
 
     if (
-      camera.position.distanceTo(goal.pos) < 0.14 &&
-      controlsRef.current.target.distanceTo(goal.target) < 0.14
+      camera.position.distanceTo(goal.pos) < 0.25 &&
+      controlsRef.current.target.distanceTo(goal.target) < 0.25
     ) {
       const cb = goal.onArrive;
       goalRef.current = null;
       if (cb) {
-        window.setTimeout(cb, 0);
+        cb();
       }
+    }
+  });
+
+  return null;
+};
+
+/** Proyecta coordenadas 3D a píxeles de pantalla sin usar portales `<Html>` de Drei */
+const LabelProjector: React.FC<{
+  anchors: Array<{ key: string; pos: [number, number, number] }>;
+  labelElsRef: React.MutableRefObject<Record<string, HTMLButtonElement | null>>;
+  enabled: boolean;
+}> = ({ anchors, labelElsRef, enabled }) => {
+  const { camera, size } = useThree();
+  const tempVec = useMemo(() => new THREE.Vector3(), []);
+
+  useFrame(() => {
+    if (!enabled) return;
+    for (const anchor of anchors) {
+      const el = labelElsRef.current[anchor.key];
+      if (!el) continue;
+      tempVec.set(anchor.pos[0], anchor.pos[1], anchor.pos[2]);
+      tempVec.project(camera);
+
+      const visible = tempVec.z >= -1 && tempVec.z <= 1;
+      if (!visible) {
+        el.style.opacity = '0';
+        el.style.pointerEvents = 'none';
+        continue;
+      }
+
+      const x = (tempVec.x * 0.5 + 0.5) * size.width;
+      const y = (-tempVec.y * 0.5 + 0.5) * size.height;
+      el.style.opacity = '1';
+      el.style.pointerEvents = 'auto';
+      el.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) translate(-50%, -50%)`;
     }
   });
 
@@ -138,10 +173,10 @@ const CameraRig: React.FC<{
 
 const EmptyPlusCube: React.FC<{
   position: [number, number, number];
+  hovered: boolean;
+  onHover: (v: boolean) => void;
   onClick: () => void;
-}> = ({ position, onClick }) => {
-  const [hovered, setHovered] = useState(false);
-
+}> = ({ position, hovered, onHover, onClick }) => {
   return (
     <group
       position={position}
@@ -151,15 +186,14 @@ const EmptyPlusCube: React.FC<{
       }}
       onPointerOver={(e) => {
         e.stopPropagation();
-        setHovered(true);
+        onHover(true);
         document.body.style.cursor = 'pointer';
       }}
       onPointerOut={() => {
-        setHovered(false);
+        onHover(false);
         document.body.style.cursor = 'auto';
       }}
     >
-      {/* Plataforma translúcida vacía */}
       <mesh position={[0, -0.14, 0]}>
         <boxGeometry args={[6.1, 0.24, 6.1]} />
         <meshStandardMaterial
@@ -169,7 +203,6 @@ const EmptyPlusCube: React.FC<{
           roughness={0.6}
         />
       </mesh>
-      {/* Contorno perimetral */}
       <mesh position={[0, 0.02, -3.0]}>
         <boxGeometry args={[6.1, 0.08, 0.12]} />
         <meshStandardMaterial color="#10B981" />
@@ -186,7 +219,6 @@ const EmptyPlusCube: React.FC<{
         <boxGeometry args={[0.12, 0.08, 6.1]} />
         <meshStandardMaterial color="#10B981" />
       </mesh>
-      {/* Pilares bajos de esquina tipo cubo modular */}
       {[
         [-2.95, -2.95],
         [2.95, -2.95],
@@ -198,7 +230,6 @@ const EmptyPlusCube: React.FC<{
           <meshStandardMaterial color="#10B981" transparent opacity={0.65} />
         </mesh>
       ))}
-      {/* Gran símbolo "+" en 3D en el suelo */}
       <mesh position={[0, 0.05, 0]}>
         <boxGeometry args={[1.65, 0.06, 0.34]} />
         <meshStandardMaterial color={hovered ? '#FFFFFF' : '#10B981'} />
@@ -207,20 +238,6 @@ const EmptyPlusCube: React.FC<{
         <boxGeometry args={[0.34, 0.06, 1.65]} />
         <meshStandardMaterial color={hovered ? '#FFFFFF' : '#10B981'} />
       </mesh>
-
-      {/* Etiqueta interactiva */}
-      <Html key="html-plus-cube" center position={[0, 2.25, 0]} occlude={false} zIndexRange={[15, 0]}>
-        <button
-          type="button"
-          onClick={(e) => {
-            e.stopPropagation();
-            onClick();
-          }}
-          className="px-3 py-1.5 rounded-full bg-[#10B981] hover:bg-[#059669] text-white text-xs font-extrabold shadow-lg border-2 border-white whitespace-nowrap flex items-center gap-1 cursor-pointer transition-transform hover:scale-105"
-        >
-          <span className="text-sm leading-none">+</span> Añadir estancia
-        </button>
-      </Html>
     </group>
   );
 };
@@ -249,9 +266,13 @@ export const HouseScene: React.FC<HouseSceneProps> = ({
   const [webglReady, setWebglReady] = useState<boolean | null>(null);
   const [contextLost, setContextLost] = useState(false);
   const [hoveredRoomId, setHoveredRoomId] = useState<string | null>(null);
+  const [plusHovered, setPlusHovered] = useState(false);
+  const [isZooming, setIsZooming] = useState(false);
+
   const fallbackCalledRef = useRef(false);
   const controlsRef = useRef<any>(null);
   const cameraGoalRef = useRef<CameraGoal | null>(null);
+  const labelElsRef = useRef<Record<string, HTMLButtonElement | null>>({});
 
   useEffect(() => {
     const supported = detectWebGL();
@@ -270,7 +291,6 @@ export const HouseScene: React.FC<HouseSceneProps> = ({
 
   const nextFreeCell = useMemo(() => getNextFreeGridCell(rooms), [rooms]);
 
-  // Calcular centro y distancia óptima para la casa completa (+ cubo "+")
   const overviewBounds = useMemo(() => {
     const allCells = nextFreeCell
       ? [...rooms.map((r) => ({ gridCol: r.gridCol, gridRow: r.gridRow })), nextFreeCell]
@@ -290,12 +310,26 @@ export const HouseScene: React.FC<HouseSceneProps> = ({
     const span = Math.max(maxC - minC + 1, maxR - minR + 1);
     const width = (maxC - minC + 1) * ROOM_SPACING + 9;
     const depth = (maxR - minR + 1) * ROOM_SPACING + 9;
-    const dist = Math.max(15, span * 7.8 + 4.5);
+    const dist = Math.max(15.5, span * 7.8 + 4.5);
     return { cx, cz, width, depth, dist };
   }, [rooms, nextFreeCell]);
 
-  // Actualizar objetivo de cámara cuando cambia sceneScope
+  const labelAnchors = useMemo(() => {
+    const list: Array<{ key: string; pos: [number, number, number] }> = rooms.map((rInst) => ({
+      key: rInst.id,
+      pos: [rInst.gridCol * ROOM_SPACING, 3.65, rInst.gridRow * ROOM_SPACING],
+    }));
+    if (nextFreeCell) {
+      list.push({
+        key: '__plus__',
+        pos: [nextFreeCell.gridCol * ROOM_SPACING, 1.85, nextFreeCell.gridRow * ROOM_SPACING],
+      });
+    }
+    return list;
+  }, [rooms, nextFreeCell]);
+
   useEffect(() => {
+    setIsZooming(false);
     if (sceneScope === 'overview') {
       cameraGoalRef.current = {
         pos: new THREE.Vector3(
@@ -314,6 +348,8 @@ export const HouseScene: React.FC<HouseSceneProps> = ({
   }, [sceneScope, activeRoomInstance.id, overviewBounds.cx, overviewBounds.cz, overviewBounds.dist]);
 
   const handleRoomClickWithZoom = (targetRoom: HouseRoomInstance) => {
+    if (isZooming) return;
+    setIsZooming(true);
     const rx = targetRoom.gridCol * ROOM_SPACING;
     const rz = targetRoom.gridRow * ROOM_SPACING;
     cameraGoalRef.current = {
@@ -321,6 +357,7 @@ export const HouseScene: React.FC<HouseSceneProps> = ({
       target: new THREE.Vector3(rx, 0.9, rz),
       onArrive: () => {
         setHoveredRoomId(null);
+        setIsZooming(false);
         onEnterRoom(targetRoom.id);
       },
     };
@@ -387,229 +424,257 @@ export const HouseScene: React.FC<HouseSceneProps> = ({
       : [0, 0.85, -0.35];
 
   return (
-    <SceneErrorBoundary fallback={fallbackNode} onError={() => setContextLost(true)}>
-      <Canvas
-        key="house-canvas-3d"
-        dpr={[1, 1.75]}
-        camera={{ position: initialCamPos, fov: 38, near: 0.1, far: 140 }}
-        gl={{ antialias: true, powerPreference: 'high-performance' }}
-        onCreated={({ gl }) => {
-          const canvas = gl.domElement;
-          const handleLost = (e: Event) => {
-            e.preventDefault();
-            if (document.body.contains(canvas)) {
-              setContextLost(true);
-            }
-          };
-          canvas.addEventListener('webglcontextlost', handleLost, { once: true });
-        }}
-      >
-        <color attach="background" args={[sceneScope === 'overview' ? '#D6F0D1' : lighting.bg]} />
-
-        <hemisphereLight args={[lighting.hemiSky, '#A7D79A', 0.85]} />
-        <ambientLight intensity={lighting.ambient} />
-        <directionalLight
-          position={[14, 22, 12]}
-          color={lighting.dirColor}
-          intensity={lighting.dirIntensity}
-        />
-
-        {sceneScope === 'overview' ? (
-          <group key="scene-overview-group">
-            {/* Parcela ajardinada alrededor de la vivienda completa */}
-            <mesh position={[overviewBounds.cx, -0.36, overviewBounds.cz]} receiveShadow>
-              <boxGeometry args={[overviewBounds.width, 0.16, overviewBounds.depth]} />
-              <meshStandardMaterial color="#8AD078" roughness={0.94} />
-            </mesh>
-            {/* Árboles perimetrales */}
-            {[
-              [overviewBounds.cx - overviewBounds.width / 2 + 1.4, overviewBounds.cz - overviewBounds.depth / 2 + 1.4],
-              [overviewBounds.cx + overviewBounds.width / 2 - 1.4, overviewBounds.cz - overviewBounds.depth / 2 + 1.4],
-              [overviewBounds.cx - overviewBounds.width / 2 + 1.4, overviewBounds.cz + overviewBounds.depth / 2 - 1.4],
-              [overviewBounds.cx + overviewBounds.width / 2 - 1.4, overviewBounds.cz + overviewBounds.depth / 2 - 1.4],
-            ].map(([tx, tz], i) => (
-              <group key={i} position={[tx, -0.2, tz]}>
-                <mesh position={[0, 0.85, 0]}>
-                  <cylinderGeometry args={[0.22, 0.28, 1.7, 10]} />
-                  <meshStandardMaterial color="#7C5A3C" roughness={0.9} />
-                </mesh>
-                <mesh position={[0, 2.25, 0]}>
-                  <sphereGeometry args={[1.1, 12, 12]} />
-                  <meshStandardMaterial color={i % 2 === 0 ? '#16A34A' : '#15803D'} roughness={0.85} />
-                </mesh>
-              </group>
-            ))}
-
-            {/* Todas las estancias colocadas en la cuadrícula */}
-            {rooms.map((rInst) => {
-              const rDef = getRoomById(rInst.roomType);
-              if (!rDef) return null;
-              const rSlotMap = new Map(rDef.slots.map((s) => [s.id, s]));
-              const rPlaced = allPlaced.filter((p) => p.roomInstanceId === rInst.id);
-              const rOccupied = new Set(rPlaced.map((p) => p.slotId));
-              const isHovered = hoveredRoomId === rInst.id;
-              const monthTotal = roomMonthlyTotals[rInst.id] ?? 0;
-
-              return (
-                <group
-                  key={rInst.id}
-                  position={[rInst.gridCol * ROOM_SPACING, 0, rInst.gridRow * ROOM_SPACING]}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    handleRoomClickWithZoom(rInst);
-                  }}
-                  onPointerOver={(e) => {
-                    e.stopPropagation();
-                    setHoveredRoomId(rInst.id);
-                    document.body.style.cursor = 'pointer';
-                  }}
-                  onPointerOut={() => {
-                    setHoveredRoomId((prev) => (prev === rInst.id ? null : prev));
-                    document.body.style.cursor = 'auto';
-                  }}
-                >
-                  <RoomDiorama
-                    roomId={rDef.id}
-                    period={period}
-                    occupiedSlotIds={rOccupied}
-                    onEmptySlotClick={() => handleRoomClickWithZoom(rInst)}
-                    slots={rDef.slots}
-                    hideEmptySlotMarkers
-                    highlighted={isHovered}
-                  />
-                  {rPlaced.map((item) => {
-                    const def = APPLIANCE_MAP[item.applianceId];
-                    const slot = rSlotMap.get(item.slotId);
-                    if (!def || !slot) return null;
-                    return (
-                      <ApplianceMesh
-                        key={item.instanceId}
-                        placed={item}
-                        def={def}
-                        cost={allCostsByInstance[item.instanceId]}
-                        position={slot.position}
-                        rotationY={slot.rotationY}
-                        selected={false}
-                        thermalAuraEnabled={thermalAuraEnabled}
-                        onSelect={() => handleRoomClickWithZoom(rInst)}
-                      />
-                    );
-                  })}
-
-                  {/* Etiqueta flotante con nombre + €/mes */}
-                  <Html
-                    key={`html-${rInst.id}`}
-                    center
-                    position={[0, 4.15, 0]}
-                    occlude={false}
-                    zIndexRange={[15, 0]}
-                  >
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        handleRoomClickWithZoom(rInst);
-                      }}
-                      className={`px-2.5 py-1 rounded-full shadow-md border text-[11px] font-bold whitespace-nowrap transition-transform cursor-pointer flex items-center gap-1.5 ${
-                        isHovered
-                          ? 'bg-[#10B981] text-white border-white scale-105'
-                          : 'bg-white/95 text-[#1F2937] border-[#E7E1D8] hover:border-[#10B981]'
-                      }`}
-                    >
-                      <span>{rInst.name}</span>
-                      <span
-                        className={`text-[10px] font-extrabold tabular-nums ${
-                          isHovered ? 'text-white/95' : 'text-[#059669]'
-                        }`}
-                      >
-                        {formatEur(monthTotal, 0)}/mes
-                      </span>
-                    </button>
-                  </Html>
-                </group>
-              );
-            })}
-
-            {/* Cubo vacío "+" para añadir nueva estancia */}
-            {nextFreeCell && (
-              <EmptyPlusCube
-                position={[
-                  nextFreeCell.gridCol * ROOM_SPACING,
-                  0,
-                  nextFreeCell.gridRow * ROOM_SPACING,
-                ]}
-                onClick={onOpenAddRoom}
-              />
-            )}
-          </group>
-        ) : (
-          <group key={`scene-room-${activeRoomInstance.id}`}>
-            <RoomDiorama
-              roomId={room.id}
-              period={period}
-              occupiedSlotIds={occupiedSlotIds}
-              onEmptySlotClick={onEmptySlotClick}
-              slots={room.slots}
-            />
-
-            {placed.map((item) => {
-              const def = APPLIANCE_MAP[item.applianceId];
-              const slot = slotMap.get(item.slotId);
-              if (!def || !slot) return null;
-              return (
-                <ApplianceMesh
-                  key={item.instanceId}
-                  placed={item}
-                  def={def}
-                  cost={costsByInstance[item.instanceId]}
-                  position={slot.position}
-                  rotationY={slot.rotationY}
-                  selected={item.instanceId === selectedInstanceId}
-                  thermalAuraEnabled={thermalAuraEnabled}
-                  onSelect={() => onSelectInstance(item.instanceId)}
-                />
-              );
-            })}
-
-            <Avatar3D
-              targetPosition={avatarTarget}
-              mood={avatarMood}
-              lookAtPoint={avatarLookAt}
-            />
-
-            <ContactShadows
-              key={`${activeRoomInstance.id}-${placed.length}`}
-              position={[0, 0.025, 0]}
-              opacity={0.32}
-              scale={8.5}
-              blur={2.4}
-              far={4.5}
-              resolution={256}
-              frames={1}
-            />
-          </group>
-        )}
-
-        <CameraRig goalRef={cameraGoalRef} controlsRef={controlsRef} />
-
-        <OrbitControls
-          ref={controlsRef}
-          makeDefault
-          enablePan={sceneScope === 'overview'}
-          enableDamping
-          dampingFactor={0.08}
-          minDistance={sceneScope === 'overview' ? 9 : 5.2}
-          maxDistance={sceneScope === 'overview' ? 44 : 13}
-          minPolarAngle={0.32}
-          maxPolarAngle={1.25}
-          minAzimuthAngle={sceneScope === 'overview' ? -Math.PI : 0.1}
-          maxAzimuthAngle={sceneScope === 'overview' ? Math.PI : 1.45}
-          target={initialTarget}
-          onStart={() => {
-            cameraGoalRef.current = null;
+    <div className="relative w-full h-full overflow-hidden">
+      <SceneErrorBoundary fallback={fallbackNode} onError={() => setContextLost(true)}>
+        <Canvas
+          key="house-canvas-3d"
+          dpr={[1, 1.75]}
+          camera={{ position: initialCamPos, fov: 38, near: 0.1, far: 140 }}
+          gl={{ antialias: true, powerPreference: 'high-performance' }}
+          onCreated={({ gl }) => {
+            const canvas = gl.domElement;
+            const handleLost = (e: Event) => {
+              e.preventDefault();
+              if (document.body.contains(canvas)) {
+                setContextLost(true);
+              }
+            };
+            canvas.addEventListener('webglcontextlost', handleLost, { once: true });
           }}
-        />
-      </Canvas>
-    </SceneErrorBoundary>
+        >
+          <color attach="background" args={[sceneScope === 'overview' ? '#D6F0D1' : lighting.bg]} />
+
+          <hemisphereLight args={[lighting.hemiSky, '#A7D79A', 0.85]} />
+          <ambientLight intensity={lighting.ambient} />
+          <directionalLight
+            position={[14, 22, 12]}
+            color={lighting.dirColor}
+            intensity={lighting.dirIntensity}
+          />
+
+          {sceneScope === 'overview' ? (
+            <group key="scene-overview-group">
+              <mesh position={[overviewBounds.cx, -0.36, overviewBounds.cz]} receiveShadow>
+                <boxGeometry args={[overviewBounds.width, 0.16, overviewBounds.depth]} />
+                <meshStandardMaterial color="#8AD078" roughness={0.94} />
+              </mesh>
+              {[
+                [overviewBounds.cx - overviewBounds.width / 2 + 1.4, overviewBounds.cz - overviewBounds.depth / 2 + 1.4],
+                [overviewBounds.cx + overviewBounds.width / 2 - 1.4, overviewBounds.cz - overviewBounds.depth / 2 + 1.4],
+                [overviewBounds.cx - overviewBounds.width / 2 + 1.4, overviewBounds.cz + overviewBounds.depth / 2 - 1.4],
+                [overviewBounds.cx + overviewBounds.width / 2 - 1.4, overviewBounds.cz + overviewBounds.depth / 2 - 1.4],
+              ].map(([tx, tz], i) => (
+                <group key={i} position={[tx, -0.2, tz]}>
+                  <mesh position={[0, 0.85, 0]}>
+                    <cylinderGeometry args={[0.22, 0.28, 1.7, 10]} />
+                    <meshStandardMaterial color="#7C5A3C" roughness={0.9} />
+                  </mesh>
+                  <mesh position={[0, 2.25, 0]}>
+                    <sphereGeometry args={[1.1, 12, 12]} />
+                    <meshStandardMaterial color={i % 2 === 0 ? '#16A34A' : '#15803D'} roughness={0.85} />
+                  </mesh>
+                </group>
+              ))}
+
+              {rooms.map((rInst) => {
+                const rDef = getRoomById(rInst.roomType);
+                if (!rDef) return null;
+                const rSlotMap = new Map(rDef.slots.map((s) => [s.id, s]));
+                const rPlaced = allPlaced.filter((p) => p.roomInstanceId === rInst.id);
+                const rOccupied = new Set(rPlaced.map((p) => p.slotId));
+                const isHovered = hoveredRoomId === rInst.id;
+
+                return (
+                  <group
+                    key={rInst.id}
+                    position={[rInst.gridCol * ROOM_SPACING, 0, rInst.gridRow * ROOM_SPACING]}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handleRoomClickWithZoom(rInst);
+                    }}
+                    onPointerOver={(e) => {
+                      e.stopPropagation();
+                      setHoveredRoomId(rInst.id);
+                      document.body.style.cursor = 'pointer';
+                    }}
+                    onPointerOut={() => {
+                      setHoveredRoomId((prev) => (prev === rInst.id ? null : prev));
+                      document.body.style.cursor = 'auto';
+                    }}
+                  >
+                    <RoomDiorama
+                      roomId={rDef.id}
+                      period={period}
+                      occupiedSlotIds={rOccupied}
+                      onEmptySlotClick={() => handleRoomClickWithZoom(rInst)}
+                      slots={rDef.slots}
+                      hideEmptySlotMarkers
+                      highlighted={isHovered}
+                    />
+                    {rPlaced.map((item) => {
+                      const def = APPLIANCE_MAP[item.applianceId];
+                      const slot = rSlotMap.get(item.slotId);
+                      if (!def || !slot) return null;
+                      return (
+                        <ApplianceMesh
+                          key={item.instanceId}
+                          placed={item}
+                          def={def}
+                          cost={allCostsByInstance[item.instanceId]}
+                          position={slot.position}
+                          rotationY={slot.rotationY}
+                          selected={false}
+                          thermalAuraEnabled={thermalAuraEnabled}
+                          onSelect={() => handleRoomClickWithZoom(rInst)}
+                        />
+                      );
+                    })}
+                  </group>
+                );
+              })}
+
+              {nextFreeCell && (
+                <EmptyPlusCube
+                  position={[
+                    nextFreeCell.gridCol * ROOM_SPACING,
+                    0,
+                    nextFreeCell.gridRow * ROOM_SPACING,
+                  ]}
+                  hovered={plusHovered}
+                  onHover={setPlusHovered}
+                  onClick={onOpenAddRoom}
+                />
+              )}
+
+              <LabelProjector
+                anchors={labelAnchors}
+                labelElsRef={labelElsRef}
+                enabled={!isZooming}
+              />
+            </group>
+          ) : (
+            <group key={`scene-room-${activeRoomInstance.id}`}>
+              <RoomDiorama
+                roomId={room.id}
+                period={period}
+                occupiedSlotIds={occupiedSlotIds}
+                onEmptySlotClick={onEmptySlotClick}
+                slots={room.slots}
+              />
+
+              {placed.map((item) => {
+                const def = APPLIANCE_MAP[item.applianceId];
+                const slot = slotMap.get(item.slotId);
+                if (!def || !slot) return null;
+                return (
+                  <ApplianceMesh
+                    key={item.instanceId}
+                    placed={item}
+                    def={def}
+                    cost={costsByInstance[item.instanceId]}
+                    position={slot.position}
+                    rotationY={slot.rotationY}
+                    selected={item.instanceId === selectedInstanceId}
+                    thermalAuraEnabled={thermalAuraEnabled}
+                    onSelect={() => onSelectInstance(item.instanceId)}
+                  />
+                );
+              })}
+
+              <Avatar3D
+                targetPosition={avatarTarget}
+                mood={avatarMood}
+                lookAtPoint={avatarLookAt}
+              />
+
+              <ContactShadows
+                key={`${activeRoomInstance.id}-${placed.length}`}
+                position={[0, 0.025, 0]}
+                opacity={0.32}
+                scale={8.5}
+                blur={2.4}
+                far={4.5}
+                resolution={256}
+                frames={1}
+              />
+            </group>
+          )}
+
+          <CameraRig goalRef={cameraGoalRef} controlsRef={controlsRef} />
+
+          <OrbitControls
+            ref={controlsRef}
+            makeDefault
+            enablePan={sceneScope === 'overview'}
+            enableDamping
+            dampingFactor={0.08}
+            minDistance={sceneScope === 'overview' ? 9 : 5.2}
+            maxDistance={sceneScope === 'overview' ? 44 : 13}
+            minPolarAngle={0.32}
+            maxPolarAngle={1.25}
+            minAzimuthAngle={sceneScope === 'overview' ? -Math.PI : 0.1}
+            maxAzimuthAngle={sceneScope === 'overview' ? Math.PI : 1.45}
+            target={initialTarget}
+            onStart={() => {
+              cameraGoalRef.current = null;
+            }}
+          />
+        </Canvas>
+      </SceneErrorBoundary>
+
+      {/* Capa React normal de etiquetas proyectadas (cero errores removeChild de Drei Html) */}
+      {sceneScope === 'overview' && !isZooming && (
+        <div className="pointer-events-none absolute inset-0 overflow-hidden z-[5]">
+          {rooms.map((rInst) => {
+            const isHovered = hoveredRoomId === rInst.id;
+            const monthTotal = roomMonthlyTotals[rInst.id] ?? 0;
+            return (
+              <button
+                key={rInst.id}
+                ref={(el) => {
+                  labelElsRef.current[rInst.id] = el;
+                }}
+                type="button"
+                onClick={() => handleRoomClickWithZoom(rInst)}
+                onMouseEnter={() => setHoveredRoomId(rInst.id)}
+                onMouseLeave={() => setHoveredRoomId((prev) => (prev === rInst.id ? null : prev))}
+                style={{ opacity: 0, position: 'absolute', left: 0, top: 0 }}
+                className={`px-2.5 py-1 rounded-full shadow-md border text-[11px] font-bold whitespace-nowrap cursor-pointer flex items-center gap-1.5 transition-colors ${
+                  isHovered
+                    ? 'bg-[#10B981] text-white border-white'
+                    : 'bg-white/95 text-[#1F2937] border-[#E7E1D8] hover:border-[#10B981]'
+                }`}
+              >
+                <span>{rInst.name}</span>
+                <span
+                  className={`text-[10px] font-extrabold tabular-nums ${
+                    isHovered ? 'text-white/95' : 'text-[#059669]'
+                  }`}
+                >
+                  {formatEur(monthTotal, 0)}/mes
+                </span>
+              </button>
+            );
+          })}
+
+          {nextFreeCell && (
+            <button
+              key="__plus__"
+              ref={(el) => {
+                labelElsRef.current['__plus__'] = el;
+              }}
+              type="button"
+              onClick={onOpenAddRoom}
+              onMouseEnter={() => setPlusHovered(true)}
+              onMouseLeave={() => setPlusHovered(false)}
+              style={{ opacity: 0, position: 'absolute', left: 0, top: 0 }}
+              className="px-3 py-1.5 rounded-full bg-[#10B981] hover:bg-[#059669] text-white text-xs font-extrabold shadow-lg border-2 border-white whitespace-nowrap flex items-center gap-1 cursor-pointer transition-colors"
+            >
+              <span className="text-sm leading-none">+</span> Añadir estancia
+            </button>
+          )}
+        </div>
+      )}
+    </div>
   );
 };
