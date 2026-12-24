@@ -18,10 +18,57 @@ const {
   jsonLd,
 } = Astro.props;
 
+const pathname = Astro.url.pathname.replace(/\/+$/, '') || '/';
 const canonicalUrl = `${SITE_CONFIG.siteUrl}${canonicalPath.startsWith('/') ? canonicalPath : `/${canonicalPath}`}`;
 const avgPvpc =
   pvpcFallback.hourly.reduce((acc, n) => acc + n, 0) / pvpcFallback.hourly.length;
 const jsonLdItems = jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [];
+
+interface NavItem {
+  href: string;
+  label: string;
+  desc: string;
+  match: (path: string) => boolean;
+}
+
+const NAV_ITEMS: NavItem[] = [
+  {
+    href: '/',
+    label: 'Simulador',
+    desc: 'Casa 3D/2D en directo (ICP) y previsión de gasto diario, mensual y anual',
+    match: (p) => p === '/',
+  },
+  {
+    href: '/estancias',
+    label: 'Estancias',
+    desc: 'Explora las 6 vistas 3D (Cocina, Salón, Baño, Dormitorio, Lavadero y Tejado)',
+    match: (p) => p.startsWith('/estancias') || p.startsWith('/electrodomesticos'),
+  },
+  {
+    href: '/comparativas',
+    label: 'Comparativas',
+    desc: '30 duelos cara a cara entre electrodomésticos con ahorro y amortización',
+    match: (p) => p.startsWith('/comparativas'),
+  },
+  {
+    href: '/placas-solares',
+    label: 'Placas solares',
+    desc: 'Producción fotovoltaica, batería, IBI e IRPF en las 52 provincias',
+    match: (p) => p.startsWith('/placas-solares'),
+  },
+  {
+    href: '/aerotermia',
+    label: 'Aerotermia',
+    desc: 'Bomba de calor frente a gas, gasoil o radiadores según zona CTE',
+    match: (p) => p.startsWith('/aerotermia'),
+  },
+  {
+    href: '/guias',
+    label: 'Guías',
+    desc: '12 guías prácticas sobre tarifa 2.0TD, standby, potencia y subvenciones',
+    match: (p) => p.startsWith('/guias'),
+  },
+];
 ---
 
 <!doctype html>
@@ -29,6 +76,8 @@ const jsonLdItems = jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [];
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="index, follow" />
+    <meta name="theme-color" content="#10B981" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <title>{title}</title>
     <meta name="description" content={description} />
@@ -60,7 +109,7 @@ const jsonLdItems = jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [];
   <body class="min-h-screen flex flex-col bg-[#FAF7F2] text-[#1F2937]">
     <header class="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-[#E7E1D8] no-print">
       <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
-        <a href="/" class="flex items-center gap-2 shrink-0">
+        <a href="/" class="flex items-center gap-2 shrink-0" aria-label="Hogar Energético 3D — Inicio">
           <img src="/favicon.svg" alt="" width="34" height="34" class="rounded-xl" />
           <div class="leading-tight">
             <span class="font-extrabold text-sm sm:text-base text-[#1F2937] block">
@@ -72,33 +121,119 @@ const jsonLdItems = jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [];
           </div>
         </a>
 
-        <nav class="flex items-center gap-2.5 sm:gap-4 text-xs sm:text-sm font-semibold">
-          <a href="/" class="text-[#1F2937] hover:text-[#10B981] transition hidden md:inline">
-            Simulador
-          </a>
-          <a href="/estancias/cocina" class="text-[#1F2937] hover:text-[#10B981] transition">
-            Estancias
-          </a>
-          <a href="/comparativas" class="text-[#1F2937] hover:text-[#10B981] transition hidden sm:inline">
-            Comparativas
-          </a>
-          <a href="/placas-solares" class="text-[#059669] hover:text-[#047857] transition">
-            Solar y Aerotermia
-          </a>
-          <a
-            href="/guias/tarifa-20td-como-funciona"
-            class="text-[#1F2937] hover:text-[#10B981] transition hidden md:inline"
-          >
-            Guías
-          </a>
+        {/* Navegación escritorio */}
+        <nav aria-label="Navegación principal" class="hidden lg:flex items-center gap-1 text-sm font-semibold">
+          {NAV_ITEMS.map((item) => {
+            const active = item.match(pathname);
+            return (
+              <a
+                href={item.href}
+                aria-current={active ? 'page' : undefined}
+                class={`px-3 py-1.5 rounded-xl transition whitespace-nowrap ${
+                  active
+                    ? 'bg-[#ECFDF5] text-[#047857] border border-[#10B981]/30'
+                    : 'text-[#374151] hover:text-[#059669] hover:bg-[#FAF7F2] border border-transparent'
+                }`}
+              >
+                {item.label}
+              </a>
+            );
+          })}
           <span
-            class="hidden lg:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#FEF3C7] text-[#92400E] border border-[#F59E0B]/30 text-xs font-semibold"
+            class="hidden xl:inline-flex items-center gap-1.5 ml-2 px-2.5 py-1 rounded-full bg-[#FEF3C7] text-[#92400E] border border-[#F59E0B]/30 text-xs font-semibold whitespace-nowrap"
             title={`PVPC medio de referencia (${pvpcFallback.date})`}
           >
             <span class="w-2 h-2 rounded-full bg-[#F59E0B]" />
             Luz hoy: {formatEurPerKwh(avgPvpc)}
           </span>
         </nav>
+
+        {/* Botón de menú móvil / tablet */}
+        <button
+          id="mobile-menu-btn"
+          type="button"
+          aria-expanded="false"
+          aria-controls="mobile-menu-panel"
+          aria-label="Abrir menú de navegación"
+          class="lg:hidden inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-[#E7E1D8] bg-[#FAF7F2] hover:bg-[#ECFDF5] hover:border-[#10B981]/40 text-xs font-bold text-[#1F2937] transition cursor-pointer shrink-0"
+        >
+          <svg
+            id="mobile-menu-icon-open"
+            class="w-4 h-4 text-[#1F2937]"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <line x1="3" y1="6" x2="21" y2="6" />
+            <line x1="3" y1="12" x2="21" y2="12" />
+            <line x1="3" y1="18" x2="21" y2="18" />
+          </svg>
+          <svg
+            id="mobile-menu-icon-close"
+            class="w-4 h-4 text-[#1F2937] hidden"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <line x1="18" y1="6" x2="6" y2="18" />
+            <line x1="6" y1="6" x2="18" y2="18" />
+          </svg>
+          <span>Menú</span>
+        </button>
+      </div>
+
+      {/* Panel desplegable móvil / tablet */}
+      <div
+        id="mobile-menu-panel"
+        class="hidden lg:hidden border-t border-[#E7E1D8] bg-white shadow-lg"
+      >
+        <nav aria-label="Menú móvil" class="max-w-7xl mx-auto px-4 py-3 grid grid-cols-1 sm:grid-cols-2 gap-2">
+          {NAV_ITEMS.map((item) => {
+            const active = item.match(pathname);
+            return (
+              <a
+                href={item.href}
+                aria-current={active ? 'page' : undefined}
+                class={`block rounded-xl p-3 border transition ${
+                  active
+                    ? 'bg-[#ECFDF5] border-[#10B981]/50 text-[#065F46]'
+                    : 'bg-[#FAF7F2] border-[#E7E1D8] hover:border-[#10B981]/50 text-[#1F2937]'
+                }`}
+              >
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-sm font-extrabold">{item.label}</span>
+                  {active && (
+                    <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-[#10B981] text-white">
+                      Actual
+                    </span>
+                  )}
+                </div>
+                <p class="text-[11px] text-[#6B7280] mt-0.5 leading-snug">{item.desc}</p>
+              </a>
+            );
+          })}
+        </nav>
+
+        <div class="max-w-7xl mx-auto px-4 pb-3 pt-1 flex flex-wrap items-center justify-between gap-2 border-t border-[#E7E1D8]/70">
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#FEF3C7] text-[#92400E] border border-[#F59E0B]/30 text-[11px] font-semibold">
+            <span class="w-2 h-2 rounded-full bg-[#F59E0B]" />
+            Luz hoy ({pvpcFallback.date}): {formatEurPerKwh(avgPvpc)}
+          </span>
+          <a
+            href="/sobre-nosotros"
+            class="text-xs font-bold text-[#059669] hover:underline"
+          >
+            Quiénes somos y metodología →
+          </a>
+        </div>
       </div>
     </header>
 
@@ -106,20 +241,21 @@ const jsonLdItems = jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [];
       <slot />
     </main>
 
-    <footer class="border-t border-[#E7E1D8] bg-white mt-12 no-print">
+    <footer class="border-t border-[#E7E1D8] bg-white mt-14 no-print">
       <div class="max-w-7xl mx-auto px-4 sm:px-6 py-8">
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 text-sm">
           <div>
             <p class="font-extrabold text-[#1F2937]">Hogar Energético 3D</p>
             <p class="text-xs text-[#6B7280] mt-2 leading-relaxed">
-              Herramienta interactiva gratuita con 6 vistas 3D, 60 electrodomésticos, 30 duelos y
-              simuladores de placas solares y aerotermia en las 52 provincias españolas.
+              Herramienta interactiva gratuita con 6 vistas 3D, 60 electrodomésticos, 30 duelos, 12
+              guías prácticas y simuladores de placas solares y aerotermia en las 52 provincias españolas.
             </p>
           </div>
 
           <div>
             <p class="font-bold text-[#1F2937] mb-2 text-xs uppercase tracking-wider">Estancias</p>
             <ul class="space-y-1.5 text-xs text-[#6B7280]">
+              <li><a href="/estancias" class="hover:text-[#10B981] font-semibold">Todas las estancias (6)</a></li>
               <li><a href="/estancias/cocina" class="hover:text-[#10B981]">Cocina 3D</a></li>
               <li><a href="/estancias/salon" class="hover:text-[#10B981]">Salón 3D</a></li>
               <li><a href="/estancias/bano" class="hover:text-[#10B981]">Baño 3D</a></li>
@@ -130,13 +266,13 @@ const jsonLdItems = jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [];
           </div>
 
           <div>
-            <p class="font-bold text-[#1F2937] mb-2 text-xs uppercase tracking-wider">Renovables y comparativas</p>
+            <p class="font-bold text-[#1F2937] mb-2 text-xs uppercase tracking-wider">Renovables y guías</p>
             <ul class="space-y-1.5 text-xs text-[#6B7280]">
               <li><a href="/placas-solares" class="hover:text-[#10B981] font-semibold">Placas solares (52 provincias)</a></li>
               <li><a href="/aerotermia" class="hover:text-[#10B981] font-semibold">Aerotermia (52 provincias)</a></li>
               <li><a href="/comparativas" class="hover:text-[#10B981]">Todas las comparativas (30)</a></li>
-              <li><a href="/guias/cuantas-placas-solares-necesito-espana" class="hover:text-[#10B981]">Cuántas placas solares necesito</a></li>
-              <li><a href="/guias/como-funciona-la-aerotermia-scop" class="hover:text-[#10B981]">Aerotermia y SCOP explicados</a></li>
+              <li><a href="/guias" class="hover:text-[#10B981] font-semibold">Todas las guías (12)</a></li>
+              <li><a href="/guias/tarifa-20td-como-funciona" class="hover:text-[#10B981]">Tarifa 2.0TD explicada</a></li>
             </ul>
           </div>
 
@@ -158,5 +294,39 @@ const jsonLdItems = jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [];
         </div>
       </div>
     </footer>
+
+    <script is:inline>
+      (function () {
+        var btn = document.getElementById('mobile-menu-btn');
+        var panel = document.getElementById('mobile-menu-panel');
+        var iconOpen = document.getElementById('mobile-menu-icon-open');
+        var iconClose = document.getElementById('mobile-menu-icon-close');
+        if (!btn || !panel) return;
+
+        function setOpen(open) {
+          panel.classList.toggle('hidden', !open);
+          btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+          btn.setAttribute('aria-label', open ? 'Cerrar menú de navegación' : 'Abrir menú de navegación');
+          if (iconOpen) iconOpen.classList.toggle('hidden', open);
+          if (iconClose) iconClose.classList.toggle('hidden', !open);
+        }
+
+        btn.addEventListener('click', function () {
+          setOpen(panel.classList.contains('hidden'));
+        });
+
+        panel.querySelectorAll('a').forEach(function (link) {
+          link.addEventListener('click', function () {
+            setOpen(false);
+          });
+        });
+
+        document.addEventListener('keydown', function (ev) {
+          if (ev.key === 'Escape' && !panel.classList.contains('hidden')) {
+            setOpen(false);
+          }
+        });
+      })();
+    </script>
   </body>
 </html>

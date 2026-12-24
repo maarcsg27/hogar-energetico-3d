@@ -1,0 +1,147 @@
+---
+interface BreadcrumbItem {
+  label: string;
+  href?: string;
+}
+
+interface StepItem {
+  title: string;
+  text: string;
+}
+
+interface QuickLink {
+  label: string;
+  href: string;
+}
+
+interface Props {
+  badge: string;
+  title: string;
+  description: string;
+  accent?: 'emerald' | 'amber' | 'orange' | 'sky' | 'indigo';
+  breadcrumbs: BreadcrumbItem[];
+  steps: StepItem[];
+  quickLinks?: QuickLink[];
+}
+
+const {
+  badge,
+  title,
+  description,
+  accent = 'emerald',
+  breadcrumbs,
+  steps,
+  quickLinks = [],
+} = Astro.props;
+
+const ACCENT_MAP = {
+  emerald: {
+    borderTop: 'border-t-[#10B981]',
+    badge: 'bg-[#ECFDF5] text-[#047857] border-[#10B981]/30',
+    num: 'bg-[#10B981] text-white',
+    link: 'border-[#10B981]/35 text-[#047857] hover:bg-[#ECFDF5]',
+    bg: 'from-[#ECFDF5]/60 via-white to-white',
+  },
+  amber: {
+    borderTop: 'border-t-[#F59E0B]',
+    badge: 'bg-[#FEF3C7] text-[#92400E] border-[#F59E0B]/35',
+    num: 'bg-[#F59E0B] text-white',
+    link: 'border-[#F59E0B]/40 text-[#92400E] hover:bg-[#FEF3C7]/60',
+    bg: 'from-[#FEF3C7]/55 via-white to-white',
+  },
+  orange: {
+    borderTop: 'border-t-[#F97316]',
+    badge: 'bg-[#FFEDD5] text-[#9A3412] border-[#F97316]/35',
+    num: 'bg-[#F97316] text-white',
+    link: 'border-[#F97316]/40 text-[#9A3412] hover:bg-[#FFEDD5]/60',
+    bg: 'from-[#FFEDD5]/55 via-white to-white',
+  },
+  sky: {
+    borderTop: 'border-t-[#0EA5E9]',
+    badge: 'bg-[#E0F2FE] text-[#075985] border-[#0EA5E9]/35',
+    num: 'bg-[#0EA5E9] text-white',
+    link: 'border-[#0EA5E9]/40 text-[#075985] hover:bg-[#E0F2FE]/60',
+    bg: 'from-[#E0F2FE]/55 via-white to-white',
+  },
+  indigo: {
+    borderTop: 'border-t-[#6366F1]',
+    badge: 'bg-[#EEF2FF] text-[#3730A3] border-[#6366F1]/35',
+    num: 'bg-[#6366F1] text-white',
+    link: 'border-[#6366F1]/35 text-[#3730A3] hover:bg-[#EEF2FF]/70',
+    bg: 'from-[#EEF2FF]/60 via-white to-white',
+  },
+} as const;
+
+const style = ACCENT_MAP[accent];
+---
+
+<nav aria-label="Ruta de navegación" class="text-xs text-[#6B7280] mb-3 flex flex-wrap items-center gap-1.5">
+  {breadcrumbs.map((crumb, idx) => (
+    <>
+      {idx > 0 && <span aria-hidden="true">/</span>}
+      {crumb.href ? (
+        <a href={crumb.href} class="hover:text-[#059669] hover:underline transition">
+          {crumb.label}
+        </a>
+      ) : (
+        <span class="text-[#1F2937] font-semibold">{crumb.label}</span>
+      )}
+    </>
+  ))}
+</nav>
+
+<section
+  class={`card-warm border-t-4 ${style.borderTop} bg-gradient-to-br ${style.bg} p-5 sm:p-6 mb-6`}
+>
+  <div class="flex flex-wrap items-start justify-between gap-4">
+    <div class="max-w-3xl">
+      <span
+        class={`inline-flex items-center text-[11px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full border ${style.badge}`}
+      >
+        {badge}
+      </span>
+      <h1 class="text-2xl sm:text-4xl font-extrabold tracking-tight text-[#1F2937] mt-2 leading-tight">
+        {title}
+      </h1>
+      <p class="text-sm sm:text-base text-[#4B5563] mt-2 leading-relaxed">
+        {description}
+      </p>
+    </div>
+
+    {quickLinks.length > 0 && (
+      <div class="flex flex-wrap gap-2 shrink-0">
+        {quickLinks.map((ql) => (
+          <a
+            href={ql.href}
+            class={`px-3 py-1.5 rounded-xl bg-white border text-xs font-bold transition whitespace-nowrap ${style.link}`}
+          >
+            {ql.label}
+          </a>
+        ))}
+      </div>
+    )}
+  </div>
+
+  {steps.length > 0 && (
+    <div class="mt-5 pt-4 border-t border-[#E7E1D8]/80">
+      <p class="text-[11px] font-bold uppercase tracking-wider text-[#6B7280] mb-2.5">
+        Cómo funciona este apartado
+      </p>
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-2.5">
+        {steps.map((step, i) => (
+          <div class="rounded-xl bg-white/90 border border-[#E7E1D8] p-3 flex items-start gap-2.5">
+            <span
+              class={`w-6 h-6 rounded-full text-xs font-extrabold flex items-center justify-center shrink-0 mt-0.5 ${style.num}`}
+            >
+              {i + 1}
+            </span>
+            <div class="min-w-0">
+              <p class="text-xs font-extrabold text-[#1F2937] leading-snug">{step.title}</p>
+              <p class="text-[11.5px] text-[#6B7280] mt-0.5 leading-snug">{step.text}</p>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  )}
+</section>

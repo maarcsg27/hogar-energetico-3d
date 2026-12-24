@@ -1,5 +1,6 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import SectionGuideBanner from '../../components/ui/SectionGuideBanner.astro';
 import { SolarPanel } from '../../components/ui/SolarPanel';
 import { PROVINCES } from '../../data/provinces';
 import { calculateAerotermia, getDefaultAerotermiaInput } from '../../lib/aerotermia-engine';
@@ -11,15 +12,25 @@ const rows = PROVINCES.map((prov) => {
   return { prov, res };
 });
 
-const jsonLd = {
-  '@context': 'https://schema.org',
-  '@type': 'WebApplication',
-  name: `Calculadora de aerotermia en España (52 provincias) — ${SITE_CONFIG.brandName}`,
-  url: `${SITE_CONFIG.siteUrl}/aerotermia`,
-  applicationCategory: 'UtilityApplication',
-  operatingSystem: 'All',
-  inLanguage: 'es-ES',
-};
+const jsonLd = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'WebApplication',
+    name: `Calculadora de aerotermia en España (52 provincias) — ${SITE_CONFIG.brandName}`,
+    url: `${SITE_CONFIG.siteUrl}/aerotermia`,
+    applicationCategory: 'UtilityApplication',
+    operatingSystem: 'All',
+    inLanguage: 'es-ES',
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Inicio', item: `${SITE_CONFIG.siteUrl}/` },
+      { '@type': 'ListItem', position: 2, name: 'Aerotermia', item: `${SITE_CONFIG.siteUrl}/aerotermia` },
+    ],
+  },
+];
 ---
 
 <BaseLayout
@@ -28,21 +39,31 @@ const jsonLd = {
   canonicalPath="/aerotermia"
   jsonLd={jsonLd}
 >
-  <nav class="text-xs text-[#6B7280] mb-3 flex items-center gap-1.5">
-    <a href="/" class="hover:text-[#10B981]">Inicio</a>
-    <span>/</span>
-    <span class="text-[#1F2937] font-semibold">Aerotermia</span>
-  </nav>
-
-  <section class="mb-5">
-    <h1 class="text-2xl sm:text-4xl font-extrabold text-[#1F2937]">
-      Simulador 3D de aerotermia por provincia en España
-    </h1>
-    <p class="text-sm sm:text-base text-[#6B7280] mt-1.5 max-w-3xl">
-      Compara el consumo real de una bomba de calor aerotérmica frente a gas natural, gasoil o
-      radiadores eléctricos según tu zona climática del Código Técnico (CTE A–E).
-    </p>
-  </section>
+  <SectionGuideBanner
+    badge="Apartado · Aerotermia (52 provincias)"
+    title="Simulador 3D de aerotermia por provincia en España"
+    description="Compara el consumo anual de una bomba de calor aerotérmica frente a gas natural, gasoil o radiadores eléctricos según tu zona climática del Código Técnico (CTE A–E) y el aislamiento de tu vivienda."
+    accent="sky"
+    breadcrumbs={[{ label: 'Inicio', href: '/' }, { label: 'Aerotermia' }]}
+    steps={[
+      {
+        title: 'Indica provincia y vivienda',
+        text: 'Superficie (m²), nivel de aislamiento y tipo de emisores (suelo radiante, radiadores o fancoils).',
+      },
+      {
+        title: 'Elige tu calefacción actual',
+        text: 'Compara el gasto estimado frente a gas natural, gasoil o radiadores eléctricos.',
+      },
+      {
+        title: 'Combínalo con solar',
+        text: 'Comprueba cuánto reduce tu factura añadir placas solares al sistema aerotérmico.',
+      },
+    ]}
+    quickLinks={[
+      { label: 'Ver placas solares →', href: '/placas-solares' },
+      { label: 'Tejado 3D combinado →', href: '/estancias/exterior-tejado' },
+    ]}
+  />
 
   <SolarPanel client:idle initialProvinceSlug="madrid" initialTab="aerotermia" />
 

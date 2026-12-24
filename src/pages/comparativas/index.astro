@@ -1,5 +1,6 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import SectionGuideBanner from '../../components/ui/SectionGuideBanner.astro';
 import { ComparisonPanel } from '../../components/ui/ComparisonPanel';
 import { COMPARISONS } from '../../data/comparisons';
 import { SITE_CONFIG } from '../../config/site';
@@ -12,38 +13,57 @@ const ROOM_LABELS: Record<string, string> = {
   lavadero: 'Lavadero',
 };
 
-const jsonLd = {
-  '@context': 'https://schema.org',
-  '@type': 'WebApplication',
-  name: `Comparador de electrodomésticos — ${SITE_CONFIG.brandName}`,
-  url: `${SITE_CONFIG.siteUrl}/comparativas`,
-  applicationCategory: 'UtilityApplication',
-  operatingSystem: 'All',
-  inLanguage: 'es-ES',
-};
+const jsonLd = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'WebApplication',
+    name: `Comparador de electrodomésticos — ${SITE_CONFIG.brandName}`,
+    url: `${SITE_CONFIG.siteUrl}/comparativas`,
+    applicationCategory: 'UtilityApplication',
+    operatingSystem: 'All',
+    inLanguage: 'es-ES',
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Inicio', item: `${SITE_CONFIG.siteUrl}/` },
+      { '@type': 'ListItem', position: 2, name: 'Comparativas', item: `${SITE_CONFIG.siteUrl}/comparativas` },
+    ],
+  },
+];
 ---
 
 <BaseLayout
   title="Comparativas de consumo: electrodoméstico vs electrodoméstico | Hogar Energético 3D"
-  description="Compara cara a cara 60 electrodomésticos en €/mes, €/año y plazo de amortización. 26 duelos listos para consultar con tarifas PVPC y 2.0TD de España."
+  description={`Compara cara a cara 60 electrodomésticos en €/mes, €/año y plazo de amortización. ${COMPARISONS.length} duelos listos para consultar con tarifas PVPC y 2.0TD de España.`}
   canonicalPath="/comparativas"
   jsonLd={jsonLd}
 >
-  <nav class="text-xs text-[#6B7280] mb-3 flex items-center gap-1.5">
-    <a href="/" class="hover:text-[#10B981]">Inicio</a>
-    <span>/</span>
-    <span class="text-[#1F2937] font-semibold">Comparativas</span>
-  </nav>
-
-  <section class="mb-6">
-    <h1 class="text-2xl sm:text-4xl font-extrabold text-[#1F2937]">
-      Comparador interactivo: aparato vs. aparato
-    </h1>
-    <p class="text-sm sm:text-base text-[#6B7280] mt-1.5 max-w-3xl">
-      Elige cualquier pareja de electrodomésticos para ver cuánto gastan al mes, al año y a 10 años,
-      junto con el plazo de amortización estimado en España.
-    </p>
-  </section>
+  <SectionGuideBanner
+    badge={`Apartado · ${COMPARISONS.length} Comparativas`}
+    title="Comparador interactivo: aparato vs. aparato"
+    description="Compara cara a cara cualquier pareja de electrodomésticos para saber cuál gasta menos al mes, al año y en 10 años, además de en cuántos meses amortizarías el cambio en España."
+    accent="amber"
+    breadcrumbs={[{ label: 'Inicio', href: '/' }, { label: 'Comparativas' }]}
+    steps={[
+      {
+        title: 'Elige los dos aparatos',
+        text: 'Usa el comparador interactivo o abre cualquiera de los duelos preparados abajo.',
+      },
+      {
+        title: 'Ajusta uso y tarifa',
+        text: 'Cambia horas diarias, etiqueta energética o precio del kWh (PVPC, 2.0TD o fija).',
+      },
+      {
+        title: 'Decide con datos',
+        text: 'Mira el ahorro mensual, anual y el plazo estimado de amortización.',
+      },
+    ]}
+    quickLinks={[
+      { label: 'Ir al simulador →', href: '/' },
+    ]}
+  />
 
   <ComparisonPanel
     client:idle
@@ -54,7 +74,7 @@ const jsonLd = {
 
   <section class="mt-12">
     <h2 class="text-xl sm:text-2xl font-extrabold text-[#1F2937] mb-4">
-      Los 26 duelos energéticos más buscados
+      Los {COMPARISONS.length} duelos energéticos más buscados
     </h2>
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
       {COMPARISONS.map((comp) => (

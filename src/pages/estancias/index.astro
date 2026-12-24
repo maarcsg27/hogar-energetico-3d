@@ -1,0 +1,136 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import SectionGuideBanner from '../../components/ui/SectionGuideBanner.astro';
+import { ACTIVE_ROOMS } from '../../data/rooms';
+import { getAppliancesByRoom } from '../../data/appliances';
+import { SITE_CONFIG } from '../../config/site';
+
+const roomCards = ACTIVE_ROOMS.map((room) => {
+  const apps = getAppliancesByRoom(room.id);
+  return {
+    room,
+    count: apps.length,
+    sampleNames: apps.slice(0, 3).map((a) => a.shortName),
+  };
+});
+
+const jsonLd = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'CollectionPage',
+    name: `Estancias 3D interactivas — ${SITE_CONFIG.brandName}`,
+    url: `${SITE_CONFIG.siteUrl}/estancias`,
+    description:
+      'Explora las 6 estancias interactivas en 3D de Hogar Energético 3D (Cocina, Salón, Baño, Dormitorio/Despacho, Lavadero/Garaje y Exterior/Tejado) con tablas de consumo.',
+    inLanguage: 'es-ES',
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Inicio', item: `${SITE_CONFIG.siteUrl}/` },
+      { '@type': 'ListItem', position: 2, name: 'Estancias', item: `${SITE_CONFIG.siteUrl}/estancias` },
+    ],
+  },
+];
+---
+
+<BaseLayout
+  title="Estancias 3D interactivas del hogar: consumo por habitación | Hogar Energético 3D"
+  description="Explora las 6 vistas 3D (Cocina, Salón, Baño, Dormitorio, Lavadero y Tejado) con 60 electrodomésticos, tablas comparativas de clase A vs G y consejos de ahorro."
+  canonicalPath="/estancias"
+  jsonLd={jsonLd}
+>
+  <SectionGuideBanner
+    badge="Apartado · Estancias 3D"
+    title="Explora tu casa habitación por habitación"
+    description="Cada estancia tiene su propio diorama interactivo en 3D (y Lista 2D), con los aparatos más habituales de esa habitación en España, sus datos de potencia y una tabla estática de consumo según la etiqueta energética."
+    accent="emerald"
+    breadcrumbs={[{ label: 'Inicio', href: '/' }, { label: 'Estancias' }]}
+    steps={[
+      {
+        title: 'Elige una estancia',
+        text: 'Accede a Cocina, Salón, Baño, Dormitorio/Despacho, Lavadero o al Tejado solar.',
+      },
+      {
+        title: 'Prueba en directo o por rutina',
+        text: 'Alterna entre potencia instantánea (ICP) y previsión de gasto diario, semanal, mensual y anual.',
+      },
+      {
+        title: 'Revisa tablas A vs G',
+        text: 'Consulta cuánto ahorras cambiando de etiqueta energética o sustituyendo el aparato.',
+      },
+    ]}
+    quickLinks={[
+      { label: 'Volver a casa completa →', href: '/' },
+    ]}
+  />
+
+  <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+    {roomCards.map(({ room, count, sampleNames }) => (
+      <a
+        href={`/estancias/${room.slug}`}
+        class="card-warm p-5 hover:border-[#10B981] transition flex flex-col justify-between gap-4 group"
+      >
+        <div>
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[11px] font-extrabold uppercase tracking-wider text-[#059669] bg-[#ECFDF5] px-2.5 py-0.5 rounded-full">
+              Interior 3D
+            </span>
+            <span class="text-xs font-bold text-[#6B7280]">{count} aparatos</span>
+          </div>
+          <h2 class="text-xl font-extrabold text-[#1F2937] mt-2.5 group-hover:text-[#059669] transition">
+            {room.name}
+          </h2>
+          <p class="text-xs sm:text-sm text-[#4B5563] mt-1.5 leading-relaxed">
+            {room.description}
+          </p>
+          <div class="flex flex-wrap gap-1.5 mt-3">
+            {sampleNames.map((name) => (
+              <span class="text-[11px] font-semibold px-2 py-0.5 rounded-lg bg-[#FAF7F2] border border-[#E7E1D8] text-[#4B5563]">
+                {name}
+              </span>
+            ))}
+          </div>
+        </div>
+
+        <span class="text-xs font-extrabold text-[#10B981] group-hover:translate-x-0.5 transition-transform inline-block">
+          Abrir {room.name} 3D →
+        </span>
+      </a>
+    ))}
+
+    {/* Sexta tarjeta destacada: Exterior / Tejado 3D */}
+    <a
+      href="/estancias/exterior-tejado"
+      class="card-warm p-5 bg-gradient-to-br from-[#FEF3C7]/60 via-white to-[#ECFDF5]/60 border-[#F59E0B]/50 hover:border-[#F59E0B] transition flex flex-col justify-between gap-4 group"
+    >
+      <div>
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-[11px] font-extrabold uppercase tracking-wider text-[#92400E] bg-[#FEF3C7] px-2.5 py-0.5 rounded-full">
+            Exterior 3D · Solar
+          </span>
+          <span class="text-xs font-bold text-[#92400E]">52 provincias</span>
+        </div>
+        <h2 class="text-xl font-extrabold text-[#1F2937] mt-2.5 group-hover:text-[#D97706] transition">
+          Exterior y tejado 3D
+        </h2>
+        <p class="text-xs sm:text-sm text-[#4B5563] mt-1.5 leading-relaxed">
+          Simula placas solares, batería física o virtual, bonificación IBI, deducción IRPF y
+          aerotermia sobre una vivienda unifamiliar según tu provincia española.
+        </p>
+        <div class="flex flex-wrap gap-1.5 mt-3">
+          {['Placas solares', 'Batería', 'Aerotermia'].map((tag) => (
+            <span class="text-[11px] font-semibold px-2 py-0.5 rounded-lg bg-white border border-[#F59E0B]/35 text-[#92400E]">
+              {tag}
+            </span>
+          ))}
+        </div>
+      </div>
+
+      <span class="text-xs font-extrabold text-[#D97706] group-hover:translate-x-0.5 transition-transform inline-block">
+        Abrir tejado 3D →
+      </span>
+    </a>
+  </section>
+</BaseLayout>

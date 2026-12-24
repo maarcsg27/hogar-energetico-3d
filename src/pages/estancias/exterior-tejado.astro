@@ -1,18 +1,30 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import SectionGuideBanner from '../../components/ui/SectionGuideBanner.astro';
 import { SolarPanel } from '../../components/ui/SolarPanel';
 import { ACTIVE_ROOMS } from '../../data/rooms';
 import { SITE_CONFIG } from '../../config/site';
 
-const jsonLd = {
-  '@context': 'https://schema.org',
-  '@type': 'WebApplication',
-  name: `Vista Exterior y Tejado 3D — ${SITE_CONFIG.brandName}`,
-  url: `${SITE_CONFIG.siteUrl}/estancias/exterior-tejado`,
-  applicationCategory: 'UtilityApplication',
-  operatingSystem: 'All',
-  inLanguage: 'es-ES',
-};
+const jsonLd = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'WebApplication',
+    name: `Vista Exterior y Tejado 3D — ${SITE_CONFIG.brandName}`,
+    url: `${SITE_CONFIG.siteUrl}/estancias/exterior-tejado`,
+    applicationCategory: 'UtilityApplication',
+    operatingSystem: 'All',
+    inLanguage: 'es-ES',
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Inicio', item: `${SITE_CONFIG.siteUrl}/` },
+      { '@type': 'ListItem', position: 2, name: 'Estancias', item: `${SITE_CONFIG.siteUrl}/estancias` },
+      { '@type': 'ListItem', position: 3, name: 'Exterior / Tejado 3D', item: `${SITE_CONFIG.siteUrl}/estancias/exterior-tejado` },
+    ],
+  },
+];
 ---
 
 <BaseLayout
@@ -21,21 +33,34 @@ const jsonLd = {
   canonicalPath="/estancias/exterior-tejado"
   jsonLd={jsonLd}
 >
-  <nav class="text-xs text-[#6B7280] mb-3 flex items-center gap-1.5">
-    <a href="/" class="hover:text-[#10B981]">Inicio</a>
-    <span>/</span>
-    <span class="text-[#1F2937] font-semibold">Exterior / Tejado 3D</span>
-  </nav>
-
-  <section class="mb-5">
-    <h1 class="text-2xl sm:text-3xl font-extrabold text-[#1F2937]">
-      Vista exterior 3D: placas solares y aerotermia
-    </h1>
-    <p class="text-sm sm:text-base text-[#6B7280] mt-1 max-w-3xl">
-      Elige tu provincia española, ajusta el número e inclinación de los paneles o combina
-      fotovoltaica con aerotermia para ver el flujo animado de energía y el ahorro anual estimado.
-    </p>
-  </section>
+  <SectionGuideBanner
+    badge="Estancia exterior 3D · Solar + Aerotermia"
+    title="Vista exterior 3D: placas solares y aerotermia"
+    description="Elige tu provincia española, ajusta el número e inclinación de los paneles o combina fotovoltaica con aerotermia para ver el flujo animado de energía y el ahorro anual estimado."
+    accent="orange"
+    breadcrumbs={[
+      { label: 'Inicio', href: '/' },
+      { label: 'Estancias', href: '/estancias' },
+      { label: 'Exterior / Tejado 3D' },
+    ]}
+    steps={[
+      {
+        title: 'Selecciona tu provincia',
+        text: 'Se cargan automáticamente radiación solar y zona climática CTE.',
+      },
+      {
+        title: 'Ajusta tejado y climatización',
+        text: 'Configura paneles, batería y tipo de emisores para ver el ahorro combinado.',
+      },
+      {
+        title: 'Consulta el retorno',
+        text: 'Revisa bonificación IBI, deducción IRPF orientativa y años de amortización.',
+      },
+    ]}
+    quickLinks={[
+      { label: 'Todas las estancias →', href: '/estancias' },
+    ]}
+  />
 
   <SolarPanel client:idle initialProvinceSlug="madrid" initialTab="combo" />
 

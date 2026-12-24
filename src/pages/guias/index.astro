@@ -1,0 +1,155 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import SectionGuideBanner from '../../components/ui/SectionGuideBanner.astro';
+import { GUIDES, type GuideDef } from '../../data/faqs';
+import { SITE_CONFIG } from '../../config/site';
+
+interface GuideCategory {
+  id: string;
+  badge: string;
+  title: string;
+  subtitle: string;
+  slugs: string[];
+  accentText: string;
+}
+
+const CATEGORIES: GuideCategory[] = [
+  {
+    id: 'tarifas-factura',
+    badge: 'Factura y potencia',
+    title: 'Tarifa 2.0TD, standby y potencia contratada',
+    subtitle: 'Entiende cómo funciona tu factura de la luz en España y dónde se escapa más dinero.',
+    slugs: [
+      'tarifa-20td-como-funciona',
+      'consumo-fantasma-standby',
+      'como-elegir-potencia-contratada',
+      'trucos-bajar-factura-luz',
+    ],
+    accentText: 'text-[#3730A3]',
+  },
+  {
+    id: 'electrodomesticos-ev',
+    badge: 'Uso en casa',
+    title: 'Electrodomésticos, teletrabajo y coche eléctrico',
+    subtitle: 'Consejos prácticos para optimizar los aparatos que más pesan en tu consumo diario.',
+    slugs: [
+      'cargar-coche-electrico-casa-wallbox',
+      'termo-electrico-vs-aerotermia-acs',
+      'lavadora-secadora-ahorro-energia',
+      'teletrabajo-consumo-electrico-despacho',
+    ],
+    accentText: 'text-[#059669]',
+  },
+  {
+    id: 'renovables',
+    badge: 'Energía limpia',
+    title: 'Placas solares, baterías y aerotermia',
+    subtitle: 'Dimensionado, rentabilidad real, subvenciones IBI/IRPF y funcionamiento del SCOP.',
+    slugs: [
+      'cuantas-placas-solares-necesito-espana',
+      'bateria-fisica-vs-bateria-virtual',
+      'subvenciones-ibi-irpf-placas-solares',
+      'como-funciona-la-aerotermia-scop',
+    ],
+    accentText: 'text-[#D97706]',
+  },
+];
+
+const guideMap = new Map<string, GuideDef>(GUIDES.map((g) => [g.slug, g]));
+
+const jsonLd = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'CollectionPage',
+    name: `Guías prácticas de ahorro eléctrico — ${SITE_CONFIG.brandName}`,
+    url: `${SITE_CONFIG.siteUrl}/guias`,
+    description:
+      '12 guías prácticas en español sobre tarifa 2.0TD, PVPC, consumo fantasma (standby), potencia contratada, coche eléctrico, placas solares y aerotermia.',
+    inLanguage: 'es-ES',
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Inicio', item: `${SITE_CONFIG.siteUrl}/` },
+      { '@type': 'ListItem', position: 2, name: 'Guías', item: `${SITE_CONFIG.siteUrl}/guias` },
+    ],
+  },
+];
+---
+
+<BaseLayout
+  title="Guías prácticas para ahorrar en la factura de la luz en España | Hogar Energético 3D"
+  description="12 guías claras y sin tecnicismos sobre tarifa 2.0TD, consumo fantasma, potencia contratada, placas solares, baterías y aerotermia en España."
+  canonicalPath="/guias"
+  jsonLd={jsonLd}
+>
+  <SectionGuideBanner
+    badge="Apartado · 12 Guías prácticas"
+    title="Aprende a entender y reducir tu factura de la luz"
+    description="Artículos breves, directos y pensados para hogares en España. Sin publicidad encubierta ni formularios: explicaciones claras con cifras orientativas y enlaces directos al simulador."
+    accent="indigo"
+    breadcrumbs={[{ label: 'Inicio', href: '/' }, { label: 'Guías' }]}
+    steps={[
+      {
+        title: 'Elige tu duda',
+        text: 'Filtra por factura y tarifa 2.0TD, uso de electrodomésticos o energías renovables.',
+      },
+      {
+        title: 'Revisa cifras reales',
+        text: 'Ejemplos claros en euros con peajes, IEE e IVA aplicables en España.',
+      },
+      {
+        title: 'Pruébalo en tu casa',
+        text: 'Cada guía enlaza al simulador 3D y a la comparativa relacionada.',
+      },
+    ]}
+    quickLinks={[
+      { label: 'Ir al simulador →', href: '/' },
+      { label: 'Ver comparativas →', href: '/comparativas' },
+    ]}
+  />
+
+  <div class="space-y-10">
+    {CATEGORIES.map((cat) => {
+      const items = cat.slugs
+        .map((s) => guideMap.get(s))
+        .filter((g): g is GuideDef => Boolean(g));
+      return (
+        <section id={cat.id}>
+          <div class="mb-4">
+            <span class={`text-[11px] font-extrabold uppercase tracking-wider ${cat.accentText}`}>
+              {cat.badge}
+            </span>
+            <h2 class="text-xl sm:text-2xl font-extrabold text-[#1F2937] mt-0.5">
+              {cat.title}
+            </h2>
+            <p class="text-xs sm:text-sm text-[#6B7280] mt-1">{cat.subtitle}</p>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            {items.map((guide) => (
+              <a
+                href={`/guias/${guide.slug}`}
+                class="card-warm p-4 hover:border-[#6366F1]/60 transition flex flex-col justify-between gap-3 group"
+              >
+                <div>
+                  <span class="text-[11px] font-semibold text-[#6B7280]">
+                    {guide.readTime} lectura · {guide.updatedAt}
+                  </span>
+                  <h3 class="text-sm font-extrabold text-[#1F2937] mt-1.5 leading-snug group-hover:text-[#3730A3] transition">
+                    {guide.shortTitle}
+                  </h3>
+                  <p class="text-xs text-[#6B7280] mt-1.5 line-clamp-3 leading-relaxed">
+                    {guide.description}
+                  </p>
+                </div>
+                <span class="text-xs font-bold text-[#4F46E5]">Leer guía →</span>
+              </a>
+            ))}
+          </div>
+        </section>
+      );
+    })}
+  </div>
+</BaseLayout>

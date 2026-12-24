@@ -55,8 +55,74 @@ const sampleRows = APPLIANCES.map((def) => {
 }).sort((a, b) => b.result.costMonthEur - a.result.costMonthEur);
 
 const topComparisons = COMPARISONS.slice(0, 6);
+const featuredGuides = GUIDES.slice(0, 4);
+
+const WEB_SECTIONS = [
+  {
+    badge: 'Herramienta 1',
+    badgeClass: 'bg-[#ECFDF5] text-[#047857]',
+    borderHover: 'hover:border-[#10B981]',
+    title: 'Simulador en directo (ICP)',
+    desc: 'Enciende o apaga aparatos a la vez en la casa 3D o Lista 2D para ver cuántos kW demandas sin que salte la luz.',
+    href: '#simulador-directo',
+    cta: 'Probar ahora ↓',
+  },
+  {
+    badge: 'Herramienta 2',
+    badgeClass: 'bg-[#FEF3C7] text-[#92400E]',
+    borderHover: 'hover:border-[#F59E0B]',
+    title: 'Previsión de gasto real',
+    desc: 'Indica horas al día y frecuencia (1–7 días o esporádico) para calcular tu factura diaria, semanal, mensual y anual.',
+    href: '#simulador-gasto',
+    cta: 'Calcular gasto ↓',
+  },
+  {
+    badge: '6 vistas 3D',
+    badgeClass: 'bg-[#ECFDF5] text-[#047857]',
+    borderHover: 'hover:border-[#10B981]',
+    title: 'Estancias del hogar',
+    desc: 'Explora Cocina, Salón, Baño, Dormitorio/Despacho, Lavadero/Garaje y Exterior/Tejado con tablas A vs G.',
+    href: '/estancias',
+    cta: 'Ver estancias →',
+  },
+  {
+    badge: `${COMPARISONS.length} duelos`,
+    badgeClass: 'bg-[#FEF3C7] text-[#92400E]',
+    borderHover: 'hover:border-[#F59E0B]',
+    title: 'Comparativas cara a cara',
+    desc: 'Enfrenta horno vs freidora de aire, vitro vs inducción, termo vs aerotermia y calcula en cuánto se amortiza el cambio.',
+    href: '/comparativas',
+    cta: 'Comparar aparatos →',
+  },
+  {
+    badge: '52 provincias',
+    badgeClass: 'bg-[#FFEDD5] text-[#9A3412]',
+    borderHover: 'hover:border-[#F97316]',
+    title: 'Placas solares y aerotermia',
+    desc: 'Estima producción solar, baterías, bonificación IBI, deducción IRPF y ahorro frente a gas o gasoil en tu provincia.',
+    href: '/placas-solares',
+    cta: 'Simular renovables →',
+  },
+  {
+    badge: `${GUIDES.length} guías`,
+    badgeClass: 'bg-[#EEF2FF] text-[#3730A3]',
+    borderHover: 'hover:border-[#6366F1]',
+    title: 'Guías para ahorrar luz',
+    desc: 'Explicaciones claras y sin tecnicismos sobre tarifa 2.0TD, standby, potencia contratada y subvenciones.',
+    href: '/guias',
+    cta: 'Leer guías →',
+  },
+];
 
 const jsonLd = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'WebSite',
+    name: SITE_CONFIG.brandName,
+    url: SITE_CONFIG.siteUrl,
+    inLanguage: 'es-ES',
+    description: SITE_CONFIG.description,
+  },
   {
     '@context': 'https://schema.org',
     '@type': 'WebApplication',
@@ -82,37 +148,114 @@ const jsonLd = [
 
 <BaseLayout
   title="Hogar Energético 3D — Simulador de consumo de luz y electrodomésticos en España"
-  description="Calcula en 3D cuánto consumen 60 electrodomésticos en 5 estancias (Cocina, Salón, Baño, Despacho y Lavadero) con PVPC y tarifa 2.0TD de España."
+  description="Calcula en 3D y 2D la potencia simultánea (ICP), el gasto diario, semanal, mensual y anual de 60 electrodomésticos, comparativas, placas solares y aerotermia en las 52 provincias españolas."
   canonicalPath="/"
   jsonLd={jsonLd}
 >
-  <section class="mb-5">
-    <div class="flex flex-wrap items-center gap-2 mb-2">
-      <span class="inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-full bg-[#ECFDF5] text-[#047857] border border-[#10B981]/30">
-        5 estancias · 60 aparatos · Sin registro
+  <!-- Hero de presentación: quiénes somos, qué hacemos y mapa claro de apartados -->
+  <section class="card-warm border-t-4 border-t-[#10B981] bg-gradient-to-br from-[#ECFDF5]/65 via-white to-[#FAF7F2] p-5 sm:p-8">
+    <div class="flex flex-wrap items-center gap-2 mb-3">
+      <span class="inline-flex items-center gap-1.5 text-xs font-bold px-2.5 py-1 rounded-full bg-[#ECFDF5] text-[#047857] border border-[#10B981]/30">
+        100 % gratuito · Sin registro · Datos de España
       </span>
       <span class="inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-full bg-[#FEF3C7] text-[#92400E] border border-[#F59E0B]/30">
         PVPC medio ref. ({pvpcFallback.date}): {formatEurPerKwh(avgPvpc)}
       </span>
     </div>
-    <h1 class="text-2xl sm:text-4xl font-extrabold tracking-tight text-[#1F2937]">
-      Simulador 3D de consumo de electrodomésticos en España
-    </h1>
-    <p class="text-sm sm:text-base text-[#6B7280] mt-1.5 max-w-3xl">
-      Dos herramientas complementarias: primero, un <strong>simulador en directo</strong> (3D y Lista 2D)
-      para probar cuántos kW demandas usando varios aparatos a la vez sin que salte el ICP; y debajo,
-      un <strong>simulador de gasto real</strong> (diario, semanal, mensual y anual) para configurar
-      etiqueta energética, horas, franja horaria y ahorro.
-    </p>
+
+    <div class="max-w-4xl">
+      <h1 class="text-2xl sm:text-4xl lg:text-[42px] font-extrabold tracking-tight text-[#1F2937] leading-tight">
+        Hogar Energético 3D: entiende tu factura de la luz y descubre cómo ahorrar
+      </h1>
+
+      <div class="mt-4 space-y-2.5 text-sm sm:text-base text-[#374151] leading-relaxed">
+        <p>
+          <strong>Quiénes somos y qué hacemos:</strong> somos una herramienta web independiente y
+          gratuita creada para ayudar a cualquier hogar en España a entender su consumo eléctrico
+          sin hojas de cálculo ni formularios comerciales. Utilizamos tarifas de referencia
+          <strong>PVPC, 2.0TD y precio fijo</strong> (con Impuesto Eléctrico del 5,1127 % e IVA del
+          21 %) junto a datos climáticos por provincia.
+        </p>
+        <p class="text-[#4B5563]">
+          <strong>Cómo está organizada la web:</strong> justo debajo tienes el simulador interactivo
+          dividido en dos pasos muy claros (potencia instantánea en directo y previsión de gasto
+          real), y en el menú superior puedes entrar directamente a las estancias, comparativas,
+          placas solares, aerotermia y guías prácticas.
+        </p>
+      </div>
+
+      <div class="mt-5 flex flex-wrap items-center gap-2.5">
+        <a
+          href="#simulador-directo"
+          class="px-4 py-2.5 rounded-xl bg-[#10B981] hover:bg-[#059669] text-white text-xs sm:text-sm font-bold shadow-xs transition"
+        >
+          Empezar en el simulador en directo ↓
+        </a>
+        <a
+          href="#simulador-gasto"
+          class="px-4 py-2.5 rounded-xl bg-[#1F2937] hover:bg-[#111827] text-white text-xs sm:text-sm font-bold transition"
+        >
+          Ir a previsión de gasto y ahorro ↓
+        </a>
+        <a
+          href="/sobre-nosotros"
+          class="px-4 py-2.5 rounded-xl bg-white border border-[#E7E1D8] hover:border-[#10B981] text-[#1F2937] text-xs sm:text-sm font-bold transition"
+        >
+          Cómo calculamos los datos →
+        </a>
+      </div>
+    </div>
+
+    {/* Mapa rápido de los 6 apartados y funciones de la web */}
+    <div class="mt-7 pt-5 border-t border-[#E7E1D8]/80">
+      <p class="text-[11px] font-extrabold uppercase tracking-wider text-[#6B7280] mb-3">
+        Qué puedes hacer en esta página · Elige por dónde empezar
+      </p>
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+        {WEB_SECTIONS.map((sec) => (
+          <a
+            href={sec.href}
+            class={`rounded-xl bg-white/95 border border-[#E7E1D8] p-3.5 transition flex flex-col justify-between gap-2 group ${sec.borderHover}`}
+          >
+            <div>
+              <span class={`inline-block text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full ${sec.badgeClass}`}>
+                {sec.badge}
+              </span>
+              <h2 class="text-sm font-extrabold text-[#1F2937] mt-1.5 group-hover:text-[#059669] transition">
+                {sec.title}
+              </h2>
+              <p class="text-xs text-[#6B7280] mt-1 leading-snug">{sec.desc}</p>
+            </div>
+            <span class="text-xs font-bold text-[#059669]">{sec.cta}</span>
+          </a>
+        ))}
+      </div>
+    </div>
   </section>
 
-  <SimulatorApp client:idle initialScope="overview" initialRoom="cocina" />
+  <!-- Bloque interactivo principal (Apartado 1 en directo + Apartado 2 previsión real) -->
+  <section id="simulador-directo" class="scroll-mt-20 mt-8">
+    <SimulatorApp client:idle initialScope="overview" initialRoom="cocina" />
+  </section>
 
-  <!-- Las 5 estancias interactivas -->
-  <section class="mt-12">
-    <h2 class="text-xl sm:text-2xl font-extrabold text-[#1F2937] mb-4">
-      Las 5 estancias interactivas de tu hogar
-    </h2>
+  <!-- Las 5 estancias interactivas + tejado -->
+  <section class="mt-14 pt-10 border-t border-[#E7E1D8]">
+    <div class="flex flex-wrap items-end justify-between gap-2 mb-4">
+      <div>
+        <span class="text-[11px] font-extrabold uppercase tracking-wider text-[#059669]">
+          Apartado · Estancias 3D
+        </span>
+        <h2 class="text-xl sm:text-2xl font-extrabold text-[#1F2937] mt-0.5">
+          Explora las estancias del hogar por separado
+        </h2>
+        <p class="text-xs sm:text-sm text-[#6B7280] mt-1">
+          Entra en cada habitación para ajustar sus aparatos con tablas comparativas de clase A frente a clase G.
+        </p>
+      </div>
+      <a href="/estancias" class="text-sm font-bold text-[#059669] hover:underline">
+        Ver todas las estancias (6) →
+      </a>
+    </div>
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
       {ACTIVE_ROOMS.map((room) => (
         <a
@@ -135,32 +278,38 @@ const jsonLd = [
   </section>
 
   <!-- Showcase Exterior / Tejado 3D: Placas Solares + Aerotermia -->
-  <section class="mt-12 card-warm p-5 sm:p-7 bg-gradient-to-br from-[#FEF3C7]/60 via-white to-[#ECFDF5]/70 border-[#F59E0B]/40">
+  <section class="mt-14 card-warm p-5 sm:p-7 bg-gradient-to-br from-[#FEF3C7]/60 via-white to-[#ECFDF5]/70 border-[#F59E0B]/40">
     <div class="flex flex-wrap items-start justify-between gap-4">
       <div class="max-w-2xl">
         <span class="inline-block text-xs font-bold uppercase tracking-wider text-[#92400E] bg-[#FEF3C7] px-2.5 py-0.5 rounded-full">
-          Nuevo · Fase 3 · 52 provincias españolas
+          Apartado · Renovables en las 52 provincias
         </span>
         <h2 class="text-xl sm:text-2xl font-extrabold text-[#1F2937] mt-2">
-          Vista exterior 3D: placas solares y aerotermia en tu provincia
+          Placas solares y aerotermia en tu provincia
         </h2>
         <p class="text-sm text-[#4B5563] mt-1.5 leading-relaxed">
-          Simula paneles solares sobre tu tejado, batería física o virtual, bonificación IBI,
+          Simula paneles solares sobre tu tejado 3D, batería física o virtual, bonificación IBI,
           deducción IRPF y aerotermia según tu zona climática CTE sin dar teléfono ni registro.
         </p>
       </div>
       <div class="flex flex-wrap gap-2">
         <a
-          href="/estancias/exterior-tejado"
+          href="/placas-solares"
           class="px-4 py-2.5 rounded-xl bg-[#F59E0B] hover:bg-[#D97706] text-white text-sm font-bold transition shadow-sm"
         >
-          Abrir tejado 3D →
+          Placas solares →
         </a>
         <a
           href="/aerotermia"
+          class="px-4 py-2.5 rounded-xl bg-white border border-[#E7E1D8] hover:border-[#0EA5E9] text-[#1F2937] text-sm font-bold transition"
+        >
+          Aerotermia →
+        </a>
+        <a
+          href="/estancias/exterior-tejado"
           class="px-4 py-2.5 rounded-xl bg-white border border-[#E7E1D8] hover:border-[#10B981] text-[#1F2937] text-sm font-bold transition"
         >
-          Calculadora aerotermia
+          Tejado 3D →
         </a>
       </div>
     </div>
@@ -189,28 +338,31 @@ const jsonLd = [
   </section>
 
   <!-- Comparativas destacadas -->
-  <section class="mt-12">
+  <section class="mt-14 pt-10 border-t border-[#E7E1D8]">
     <div class="flex flex-wrap items-end justify-between gap-2 mb-4">
       <div>
-        <h2 class="text-xl sm:text-2xl font-extrabold text-[#1F2937]">
-          Comparativas destacadas: aparato vs. aparato
+        <span class="text-[11px] font-extrabold uppercase tracking-wider text-[#B45309]">
+          Apartado · Comparativas
+        </span>
+        <h2 class="text-xl sm:text-2xl font-extrabold text-[#1F2937] mt-0.5">
+          Duelos cara a cara: aparato vs. aparato
         </h2>
         <p class="text-xs sm:text-sm text-[#6B7280] mt-1">
-          Duelos interactivos con ahorro mensual, anual y plazo de amortización.
+          Comparativas interactivas con ahorro mensual, anual y plazo de amortización.
         </p>
       </div>
       <a href="/comparativas" class="text-sm font-bold text-[#059669] hover:underline">
-        Ver las 30 comparativas →
+        Ver las {COMPARISONS.length} comparativas →
       </a>
     </div>
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
       {topComparisons.map((comp) => (
         <a
           href={`/comparativas/${comp.slug}`}
-          class="card-warm p-4 hover:border-[#10B981] transition flex flex-col justify-between gap-2"
+          class="card-warm p-4 hover:border-[#F59E0B] transition flex flex-col justify-between gap-2"
         >
           <div>
-            <span class="text-[11px] font-bold uppercase text-[#F59E0B]">
+            <span class="text-[11px] font-bold uppercase text-[#B45309]">
               Duelo · {ROOM_LABELS[comp.roomId] ?? comp.roomId}
             </span>
             <h3 class="text-sm font-extrabold text-[#1F2937] mt-1 leading-snug">
@@ -218,18 +370,21 @@ const jsonLd = [
             </h3>
             <p class="text-xs text-[#6B7280] mt-1 line-clamp-2">{comp.description}</p>
           </div>
-          <span class="text-xs font-bold text-[#10B981]">Comparar ahora →</span>
+          <span class="text-xs font-bold text-[#D97706]">Comparar ahora →</span>
         </a>
       ))}
     </div>
   </section>
 
   <!-- Ranking estático SEO (60 aparatos) -->
-  <section class="mt-12">
+  <section class="mt-14 pt-10 border-t border-[#E7E1D8]">
     <div class="flex flex-wrap items-end justify-between gap-2 mb-4">
       <div>
-        <h2 class="text-xl sm:text-2xl font-extrabold text-[#1F2937]">
-          Ranking de consumo mensual de los 60 electrodomésticos
+        <span class="text-[11px] font-extrabold uppercase tracking-wider text-[#6B7280]">
+          Datos de referencia
+        </span>
+        <h2 class="text-xl sm:text-2xl font-extrabold text-[#1F2937] mt-0.5">
+          Ranking de consumo mensual de los {APPLIANCES.length} electrodomésticos
         </h2>
         <p class="text-xs sm:text-sm text-[#6B7280] mt-1">
           Estimación orientativa con tarifa PVPC ({pvpcFallback.date}), Impuesto Eléctrico (5,1127 %) e IVA (21 %).
@@ -275,30 +430,40 @@ const jsonLd = [
     </div>
   </section>
 
-  <!-- Guías evergreen (8) -->
-  <section class="mt-12">
-    <h2 class="text-xl sm:text-2xl font-extrabold text-[#1F2937] mb-4">
-      Guías prácticas para ahorrar en la factura de la luz
-    </h2>
+  <!-- Guías destacadas -->
+  <section class="mt-14 pt-10 border-t border-[#E7E1D8]">
+    <div class="flex flex-wrap items-end justify-between gap-2 mb-4">
+      <div>
+        <span class="text-[11px] font-extrabold uppercase tracking-wider text-[#3730A3]">
+          Apartado · Guías prácticas
+        </span>
+        <h2 class="text-xl sm:text-2xl font-extrabold text-[#1F2937] mt-0.5">
+          Guías prácticas para ahorrar en la factura de la luz
+        </h2>
+      </div>
+      <a href="/guias" class="text-sm font-bold text-[#4F46E5] hover:underline">
+        Ver las {GUIDES.length} guías →
+      </a>
+    </div>
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-      {GUIDES.map((guide) => (
+      {featuredGuides.map((guide) => (
         <a
           href={`/guias/${guide.slug}`}
-          class="card-warm p-4 hover:border-[#10B981] transition flex flex-col justify-between gap-3"
+          class="card-warm p-4 hover:border-[#6366F1]/60 transition flex flex-col justify-between gap-3"
         >
           <div>
             <span class="text-[11px] font-semibold text-[#6B7280]">{guide.readTime} lectura</span>
             <h3 class="text-sm font-bold text-[#1F2937] mt-1 leading-snug">{guide.shortTitle}</h3>
             <p class="text-xs text-[#6B7280] mt-1.5 line-clamp-3">{guide.description}</p>
           </div>
-          <span class="text-xs font-bold text-[#10B981]">Leer guía →</span>
+          <span class="text-xs font-bold text-[#4F46E5]">Leer guía →</span>
         </a>
       ))}
     </div>
   </section>
 
   <!-- Preguntas frecuentes -->
-  <section class="mt-12 grid grid-cols-1 lg:grid-cols-12 gap-6">
+  <section class="mt-14 pt-10 border-t border-[#E7E1D8] grid grid-cols-1 lg:grid-cols-12 gap-6">
     <div class="lg:col-span-8">
       <h2 class="text-xl sm:text-2xl font-extrabold text-[#1F2937] mb-4">
         Preguntas frecuentes
@@ -330,6 +495,9 @@ const jsonLd = [
         <p class="text-[11px] text-[#6B7280] mt-2">
           Con impuestos activos se aplica IEE (5,1127 %) e IVA (21 %). Resultados orientativos.
         </p>
+        <a href="/sobre-nosotros" class="inline-block mt-3 text-xs font-bold text-[#059669] hover:underline">
+          Ver metodología completa →
+        </a>
       </div>
     </aside>
   </section>
