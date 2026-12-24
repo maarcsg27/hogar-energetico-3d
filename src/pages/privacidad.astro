@@ -1,0 +1,56 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { SITE_CONFIG } from '../config/site';
+---
+
+<BaseLayout
+  title={`Política de privacidad | ${SITE_CONFIG.brandName}`}
+  description="Cómo protegemos tu privacidad en Hogar Energético 3D: sin cuentas, sin formularios de datos personales ni venta de información."
+  canonicalPath="/privacidad"
+>
+  <article class="max-w-3xl card-warm p-6 sm:p-8 space-y-5">
+    <h1 class="text-2xl sm:text-3xl font-extrabold text-[#1F2937]">Política de privacidad</h1>
+
+    <section class="space-y-2 text-sm text-[#374151] leading-relaxed">
+      <h2 class="text-lg font-bold text-[#1F2937]">1. Sin recogida de datos personales</h2>
+      <p>
+        <strong>{SITE_CONFIG.brandName}</strong> no dispone de registro de usuarios, no solicita
+        nombre, teléfono, correo electrónico ni datos bancarios para utilizar el simulador. Todos
+        los cálculos se ejecutan localmente en tu navegador.
+      </p>
+    </section>
+
+    <section class="space-y-2 text-sm text-[#374151] leading-relaxed">
+      <h2 class="text-lg font-bold text-[#1F2937]">2. Comunicaciones voluntarias</h2>
+      <p>
+        Si nos escribes voluntariamente a{' '}
+        <a href={`mailto:${SITE_CONFIG.contactEmail}`} class="text-[#059669] underline">
+          {SITE_CONFIG.contactEmail}
+        </a>
+        , utilizaremos tu mensaje únicamente para responder a tu consulta y no cederemos tu
+        dirección a terceros.
+      </p>
+    </section>
+
+    <section class="space-y-2 text-sm text-[#374151] leading-relaxed">
+      <h2 class="text-lg font-bold text-[#1F2937]">3. Publicidad y servicios de terceros</h2>
+      <p>
+        Este sitio puede mostrar en el futuro anuncios gestionados por Google AdSense tras obtener
+        el consentimiento correspondiente mediante banner RGPD/CMP. Actualmente, la publicidad se
+        mantiene desactivada en el entorno de pruebas.
+      </p>
+    </section>
+
+    <section class="space-y-2 text-sm text-[#374151] leading-relaxed">
+      <h2 class="text-lg font-bold text-[#1F2937]">4. Derechos RGPD</h2>
+      <p>
+        De acuerdo con el Reglamento General de Protección de Datos (RGPD), puedes ejercer tus
+        derechos de acceso, rectificación, supresión y oposición escribiendo a{' '}
+        <a href={`mailto:${SITE_CONFIG.contactEmail}`} class="text-[#059669] underline">
+          {SITE_CONFIG.contactEmail}
+        </a>
+        .
+      </p>
+    </section>
+  </article>
+</BaseLayout>

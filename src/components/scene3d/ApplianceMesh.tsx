@@ -1,0 +1,639 @@
+import React, { useRef } from 'react';
+import { useFrame } from '@react-three/fiber';
+import { RoundedBox } from '@react-three/drei';
+import * as THREE from 'three';
+import type { ApplianceCostResult, ApplianceDef, PlacedAppliance } from '../../lib/types';
+
+interface ApplianceMeshProps {
+  placed: PlacedAppliance;
+  def: ApplianceDef;
+  cost: ApplianceCostResult | undefined;
+  position: [number, number, number];
+  rotationY: number;
+  selected: boolean;
+  thermalAuraEnabled: boolean;
+  onSelect: () => void;
+}
+
+const AURA_COLORS: Record<'low' | 'medium' | 'high' | 'vampire', string> = {
+  low: '#10B981',
+  medium: '#F59E0B',
+  high: '#F97316',
+  vampire: '#F43F5E',
+};
+
+export const ApplianceMesh: React.FC<ApplianceMeshProps> = ({
+  placed,
+  def,
+  cost,
+  position,
+  rotationY,
+  selected,
+  thermalAuraEnabled,
+  onSelect,
+}) => {
+  const fanRef = useRef<THREE.Group>(null);
+  const steamRef = useRef<THREE.Group>(null);
+  const airWaveRef = useRef<THREE.Group>(null);
+  const standbyLedRef = useRef<THREE.MeshStandardMaterial>(null);
+  const auraMatRef = useRef<THREE.MeshStandardMaterial>(null);
+  const isOn = placed.state === 'on';
+  const isStandby = placed.state === 'standby';
+  const auraLevel = cost?.auraLevel ?? 'low';
+  const auraColor = AURA_COLORS[auraLevel];
+
+  useFrame((state, delta) => {
+    const t = state.clock.elapsedTime;
+
+    if (fanRef.current && isOn && def.meshType === 'ceiling-fan') {
+      fanRef.current.rotation.y += delta * 5.2;
+    }
+
+    if (steamRef.current && isOn) {
+      steamRef.current.children.forEach((child, idx) => {
+        const phase = (t * 0.9 + idx * 0.33) % 1;
+        child.position.y = phase * 0.42;
+        child.position.x = Math.sin(t * 2.5 + idx * 2) * 0.04;
+        const scale = 0.7 + phase * 0.65;
+        child.scale.setScalar(scale);
+        const mesh = child as THREE.Mesh;
+        const mat = mesh.material as THREE.MeshStandardMaterial;
+        mat.opacity = (1 - phase) * 0.48;
+      });
+    }
+
+    if (airWaveRef.current && isOn) {
+      airWaveRef.current.children.forEach((child, idx) => {
+        const phase = (t * 1.4 + idx * 0.35) % 1;
+        child.position.z = 0.16 + phase * 0.52;
+        child.position.y = -0.05 - phase * 0.18;
+        const mesh = child as THREE.Mesh;
+        const mat = mesh.material as THREE.MeshStandardMaterial;
+        mat.opacity = (1 - phase) * 0.55;
+      });
+    }
+
+    if (standbyLedRef.current && isStandby) {
+      standbyLedRef.current.emissiveIntensity = 0.4 + Math.sin(t * 4) * 0.4;
+    }
+
+    if (auraMatRef.current && thermalAuraEnabled) {
+      const pulse = auraLevel === 'vampire' ? 0.55 + Math.sin(t * 6) * 0.3 : 0.65;
+      auraMatRef.current.opacity = pulse;
+    }
+  });
+
+  const renderBody = () => {
+    switch (def.meshType) {
+      case 'fridge':
+        return (
+          <group>
+            <RoundedBox args={[0.78, 1.85, 0.72]} radius={0.04} position={[0, 0.925, 0]}>
+              <meshStandardMaterial color="#E5E7EB" roughness={0.42} metalness={0.2} />
+            </RoundedBox>
+            {/* Separación puerta congelador */}
+            <mesh position={[0, 0.68, 0.365]}>
+              <boxGeometry args={[0.76, 0.025, 0.01]} />
+              <meshStandardMaterial color="#94A3B8" roughness={0.5} />
+            </mesh>
+            {/* Tiradores */}
+            <mesh position={[0.28, 1.15, 0.39]}>
+              <boxGeometry args={[0.035, 0.38, 0.04]} />
+              <meshStandardMaterial color="#64748B" roughness={0.35} metalness={0.5} />
+            </mesh>
+            <mesh position={[0.28, 0.42, 0.39]}>
+              <boxGeometry args={[0.035, 0.24, 0.04]} />
+              <meshStandardMaterial color="#64748B" roughness={0.35} metalness={0.5} />
+            </mesh>
+            {/* Display temperatura */}
+            <mesh position={[0, 1.38, 0.366]}>
+              <boxGeometry args={[0.14, 0.08, 0.01]} />
+              <meshStandardMaterial
+                color={isOn ? '#38BDF8' : '#334155'}
+                emissive={isOn ? '#38BDF8' : '#000000'}
+                emissiveIntensity={isOn ? 0.7 : 0}
+              />
+            </mesh>
+          </group>
+        );
+
+      case 'oven':
+        return (
+          <group>
+            <RoundedBox args={[0.72, 0.72, 0.64]} radius={0.02} position={[0, 0.46, 0.08]}>
+              <meshStandardMaterial color="#374151" roughness={0.52} />
+            </RoundedBox>
+            {/* Cristal horno */}
+            <mesh position={[0, 0.42, 0.405]}>
+              <boxGeometry args={[0.56, 0.42, 0.02]} />
+              <meshStandardMaterial
+                color={isOn ? '#F59E0B' : '#1F2937'}
+                emissive={isOn ? '#F97316' : '#000000'}
+                emissiveIntensity={isOn ? 0.85 : 0}
+                roughness={0.25}
+              />
+            </mesh>
+            {/* Tirador */}
+            <mesh position={[0, 0.68, 0.43]}>
+              <boxGeometry args={[0.52, 0.03, 0.04]} />
+              <meshStandardMaterial color="#CBD5E1" metalness={0.6} roughness={0.3} />
+            </mesh>
+            {/* Mandos */}
+            {[-0.2, 0, 0.2].map((x) => (
+              <mesh key={x} position={[x, 0.76, 0.41]} rotation={[Math.PI / 2, 0, 0]}>
+                <cylinderGeometry args={[0.028, 0.028, 0.03, 10]} />
+                <meshStandardMaterial color="#E5E7EB" />
+              </mesh>
+            ))}
+          </group>
+        );
+
+      case 'vitro':
+      case 'induction':
+        return (
+          <group>
+            <RoundedBox args={[0.76, 0.035, 0.6]} radius={0.01} position={[0, 0.02, 0]}>
+              <meshStandardMaterial color="#111827" roughness={0.22} metalness={0.3} />
+            </RoundedBox>
+            {[
+              [-0.18, -0.11, 0.11],
+              [0.18, -0.11, 0.09],
+              [-0.18, 0.12, 0.08],
+              [0.18, 0.12, 0.1],
+            ].map(([x, z, r], i) => (
+              <mesh key={i} position={[x, 0.04, z]} rotation={[-Math.PI / 2, 0, 0]}>
+                <ringGeometry args={[r * 0.55, r, 20]} />
+                <meshStandardMaterial
+                  color={
+                    def.meshType === 'induction'
+                      ? isOn
+                        ? '#38BDF8'
+                        : '#64748B'
+                      : isOn
+                      ? '#F43F5E'
+                      : '#64748B'
+                  }
+                  emissive={
+                    isOn ? (def.meshType === 'induction' ? '#38BDF8' : '#F43F5E') : '#000000'
+                  }
+                  emissiveIntensity={isOn ? 1.15 : 0}
+                />
+              </mesh>
+            ))}
+          </group>
+        );
+
+      case 'hood':
+        return (
+          <group>
+            <mesh position={[0, 0.06, 0]}>
+              <boxGeometry args={[0.84, 0.1, 0.56]} />
+              <meshStandardMaterial color="#CBD5E1" metalness={0.4} roughness={0.4} />
+            </mesh>
+            <mesh position={[0, 0.45, -0.06]}>
+              <boxGeometry args={[0.34, 0.72, 0.34]} />
+              <meshStandardMaterial color="#CBD5E1" metalness={0.35} roughness={0.42} />
+            </mesh>
+            {isOn && (
+              <mesh position={[0, 0.0, 0.04]}>
+                <boxGeometry args={[0.58, 0.02, 0.12]} />
+                <meshStandardMaterial color="#FEF3C7" emissive="#FDE68A" emissiveIntensity={1.2} />
+              </mesh>
+            )}
+          </group>
+        );
+
+      case 'dishwasher':
+        return (
+          <group>
+            <RoundedBox args={[0.68, 0.82, 0.62]} radius={0.02} position={[0, 0.41, 0.06]}>
+              <meshStandardMaterial color="#F1F5F9" roughness={0.48} />
+            </RoundedBox>
+            <mesh position={[0, 0.72, 0.375]}>
+              <boxGeometry args={[0.6, 0.1, 0.015]} />
+              <meshStandardMaterial color="#475569" roughness={0.4} />
+            </mesh>
+            <mesh position={[0.18, 0.72, 0.388]}>
+              <sphereGeometry args={[0.022, 10, 10]} />
+              <meshStandardMaterial
+                color={isOn ? '#10B981' : '#64748B'}
+                emissive={isOn ? '#10B981' : '#000000'}
+                emissiveIntensity={isOn ? 1.1 : 0}
+              />
+            </mesh>
+          </group>
+        );
+
+      case 'microwave':
+        return (
+          <group>
+            <RoundedBox args={[0.54, 0.32, 0.38]} radius={0.02} position={[0, 0.16, 0]}>
+              <meshStandardMaterial color="#F8FAFC" roughness={0.46} />
+            </RoundedBox>
+            <mesh position={[-0.08, 0.16, 0.195]}>
+              <boxGeometry args={[0.3, 0.21, 0.01]} />
+              <meshStandardMaterial
+                color={isOn ? '#FEF08A' : '#1E293B'}
+                emissive={isOn ? '#F59E0B' : '#000000'}
+                emissiveIntensity={isOn ? 0.7 : 0}
+              />
+            </mesh>
+            <mesh position={[0.18, 0.21, 0.195]}>
+              <boxGeometry args={[0.11, 0.05, 0.01]} />
+              <meshStandardMaterial
+                color={isOn || isStandby ? '#10B981' : '#334155'}
+                emissive={isOn || isStandby ? '#10B981' : '#000000'}
+                emissiveIntensity={0.6}
+              />
+            </mesh>
+          </group>
+        );
+
+      case 'airfryer':
+        return (
+          <group>
+            <RoundedBox args={[0.3, 0.36, 0.32]} radius={0.06} position={[0, 0.18, 0]}>
+              <meshStandardMaterial color="#1F2937" roughness={0.5} />
+            </RoundedBox>
+            <mesh position={[0, 0.11, 0.165]}>
+              <boxGeometry args={[0.2, 0.14, 0.02]} />
+              <meshStandardMaterial color="#374151" roughness={0.4} />
+            </mesh>
+            <mesh position={[0, 0.11, 0.185]}>
+              <boxGeometry args={[0.1, 0.025, 0.03]} />
+              <meshStandardMaterial color="#D9B382" roughness={0.5} />
+            </mesh>
+            <mesh position={[0, 0.28, 0.162]}>
+              <sphereGeometry args={[0.022, 10, 10]} />
+              <meshStandardMaterial
+                color={isOn ? '#F59E0B' : '#475569'}
+                emissive={isOn ? '#F59E0B' : '#000000'}
+                emissiveIntensity={isOn ? 1.0 : 0}
+              />
+            </mesh>
+            {isOn && (
+              <group ref={steamRef} position={[0, 0.38, 0]}>
+                {[0, 1, 2].map((i) => (
+                  <mesh key={i}>
+                    <sphereGeometry args={[0.05, 8, 8]} />
+                    <meshStandardMaterial color="#FFFFFF" transparent opacity={0.4} />
+                  </mesh>
+                ))}
+              </group>
+            )}
+          </group>
+        );
+
+      case 'coffee':
+        return (
+          <group>
+            <RoundedBox args={[0.24, 0.32, 0.28]} radius={0.03} position={[0, 0.16, 0]}>
+              <meshStandardMaterial color="#B91C1C" roughness={0.45} />
+            </RoundedBox>
+            <mesh position={[0, 0.04, 0.15]}>
+              <boxGeometry args={[0.14, 0.04, 0.1]} />
+              <meshStandardMaterial color="#1F2937" roughness={0.6} />
+            </mesh>
+            <mesh position={[0, 0.1, 0.14]}>
+              <cylinderGeometry args={[0.036, 0.03, 0.07, 10]} />
+              <meshStandardMaterial color="#FAF7F2" roughness={0.4} />
+            </mesh>
+            {isOn && (
+              <group ref={steamRef} position={[0, 0.18, 0.12]}>
+                {[0, 1].map((i) => (
+                  <mesh key={i}>
+                    <sphereGeometry args={[0.03, 8, 8]} />
+                    <meshStandardMaterial color="#FFFFFF" transparent opacity={0.4} />
+                  </mesh>
+                ))}
+              </group>
+            )}
+          </group>
+        );
+
+      case 'kettle':
+        return (
+          <group>
+            <mesh position={[0, 0.02, 0]}>
+              <cylinderGeometry args={[0.12, 0.13, 0.04, 16]} />
+              <meshStandardMaterial color="#1F2937" roughness={0.5} />
+            </mesh>
+            <mesh position={[0, 0.16, 0]}>
+              <cylinderGeometry args={[0.085, 0.115, 0.26, 16]} />
+              <meshStandardMaterial color="#E2E8F0" metalness={0.5} roughness={0.28} />
+            </mesh>
+            <mesh position={[0.11, 0.16, 0]}>
+              <boxGeometry args={[0.06, 0.16, 0.03]} />
+              <meshStandardMaterial color="#1F2937" roughness={0.6} />
+            </mesh>
+            {isOn && (
+              <group ref={steamRef} position={[0, 0.3, 0]}>
+                {[0, 1, 2].map((i) => (
+                  <mesh key={i}>
+                    <sphereGeometry args={[0.04, 8, 8]} />
+                    <meshStandardMaterial color="#FFFFFF" transparent opacity={0.45} />
+                  </mesh>
+                ))}
+              </group>
+            )}
+          </group>
+        );
+
+      case 'kitchen-robot':
+        return (
+          <group>
+            <RoundedBox args={[0.32, 0.14, 0.32]} radius={0.03} position={[0, 0.07, 0]}>
+              <meshStandardMaterial color="#F8FAFC" roughness={0.48} />
+            </RoundedBox>
+            <mesh position={[0, 0.24, -0.02]}>
+              <cylinderGeometry args={[0.12, 0.1, 0.24, 14]} />
+              <meshStandardMaterial color="#CBD5E1" metalness={0.55} roughness={0.3} />
+            </mesh>
+            <mesh position={[0, 0.37, -0.02]}>
+              <cylinderGeometry args={[0.125, 0.125, 0.04, 14]} />
+              <meshStandardMaterial color="#10B981" roughness={0.55} />
+            </mesh>
+            <mesh position={[0, 0.09, 0.165]}>
+              <boxGeometry args={[0.12, 0.07, 0.01]} />
+              <meshStandardMaterial
+                color={isOn ? '#38BDF8' : '#334155'}
+                emissive={isOn ? '#38BDF8' : '#000000'}
+                emissiveIntensity={isOn ? 0.8 : 0}
+              />
+            </mesh>
+          </group>
+        );
+
+      case 'tv-led':
+      case 'tv-oled': {
+        const width = def.meshType === 'tv-oled' ? 1.48 : 1.24;
+        const height = def.meshType === 'tv-oled' ? 0.84 : 0.72;
+        return (
+          <group>
+            {/* Peana */}
+            <mesh position={[0, 0.03, 0]}>
+              <boxGeometry args={[0.42, 0.04, 0.2]} />
+              <meshStandardMaterial color="#1E293B" roughness={0.5} />
+            </mesh>
+            <mesh position={[0, 0.1, 0]}>
+              <boxGeometry args={[0.1, 0.14, 0.06]} />
+              <meshStandardMaterial color="#1E293B" roughness={0.5} />
+            </mesh>
+            {/* Marco */}
+            <RoundedBox args={[width, height, 0.05]} radius={0.015} position={[0, height / 2 + 0.14, 0]}>
+              <meshStandardMaterial color="#0F172A" roughness={0.4} />
+            </RoundedBox>
+            {/* Pantalla */}
+            <mesh position={[0, height / 2 + 0.14, 0.03]}>
+              <planeGeometry args={[width - 0.08, height - 0.08]} />
+              <meshStandardMaterial
+                color={isOn ? (def.meshType === 'tv-oled' ? '#38BDF8' : '#60A5FA') : '#1E293B'}
+                emissive={isOn ? (def.meshType === 'tv-oled' ? '#0EA5E9' : '#2563EB') : '#000000'}
+                emissiveIntensity={isOn ? 0.75 : 0}
+                roughness={0.18}
+              />
+            </mesh>
+          </group>
+        );
+      }
+
+      case 'console':
+        return (
+          <group>
+            <RoundedBox args={[0.14, 0.34, 0.28]} radius={0.02} position={[0, 0.17, 0]}>
+              <meshStandardMaterial color="#F8FAFC" roughness={0.42} />
+            </RoundedBox>
+            <mesh position={[0, 0.17, 0]}>
+              <boxGeometry args={[0.07, 0.33, 0.24]} />
+              <meshStandardMaterial color="#0F172A" roughness={0.4} />
+            </mesh>
+            <mesh position={[0, 0.28, 0.143]}>
+              <boxGeometry args={[0.03, 0.12, 0.01]} />
+              <meshStandardMaterial
+                color={isOn ? '#3B82F6' : isStandby ? '#F59E0B' : '#334155'}
+                emissive={isOn ? '#3B82F6' : isStandby ? '#F59E0B' : '#000000'}
+                emissiveIntensity={isOn || isStandby ? 1.0 : 0}
+              />
+            </mesh>
+          </group>
+        );
+
+      case 'router':
+        return (
+          <group>
+            <RoundedBox args={[0.28, 0.06, 0.18]} radius={0.015} position={[0, 0.03, 0]}>
+              <meshStandardMaterial color="#1F2937" roughness={0.5} />
+            </RoundedBox>
+            <mesh position={[-0.09, 0.14, -0.05]}>
+              <cylinderGeometry args={[0.008, 0.008, 0.18, 6]} />
+              <meshStandardMaterial color="#111827" />
+            </mesh>
+            <mesh position={[0.09, 0.14, -0.05]}>
+              <cylinderGeometry args={[0.008, 0.008, 0.18, 6]} />
+              <meshStandardMaterial color="#111827" />
+            </mesh>
+            {[-0.06, 0, 0.06].map((x, i) => (
+              <mesh key={i} position={[x, 0.035, 0.094]}>
+                <sphereGeometry args={[0.012, 8, 8]} />
+                <meshStandardMaterial
+                  color={isOn ? '#10B981' : isStandby ? '#F59E0B' : '#475569'}
+                  emissive={isOn ? '#10B981' : isStandby ? '#F59E0B' : '#000000'}
+                  emissiveIntensity={0.9}
+                />
+              </mesh>
+            ))}
+          </group>
+        );
+
+      case 'ac-split':
+        return (
+          <group>
+            <RoundedBox args={[0.98, 0.28, 0.24]} radius={0.04} position={[0, 0, 0]}>
+              <meshStandardMaterial color="#FFFFFF" roughness={0.38} />
+            </RoundedBox>
+            <mesh position={[0, -0.09, 0.1]}>
+              <boxGeometry args={[0.84, 0.05, 0.06]} />
+              <meshStandardMaterial color="#CBD5E1" roughness={0.5} />
+            </mesh>
+            <mesh position={[0.36, 0.02, 0.123]}>
+              <sphereGeometry args={[0.022, 10, 10]} />
+              <meshStandardMaterial
+                color={isOn ? '#38BDF8' : '#64748B'}
+                emissive={isOn ? '#38BDF8' : '#000000'}
+                emissiveIntensity={isOn ? 1.1 : 0}
+              />
+            </mesh>
+            {isOn && (
+              <group ref={airWaveRef}>
+                {[0, 1, 2].map((i) => (
+                  <mesh key={i}>
+                    <boxGeometry args={[0.62, 0.025, 0.04]} />
+                    <meshStandardMaterial color="#38BDF8" transparent opacity={0.5} />
+                  </mesh>
+                ))}
+              </group>
+            )}
+          </group>
+        );
+
+      case 'heater-electric':
+        return (
+          <group>
+            <RoundedBox args={[0.74, 0.56, 0.14]} radius={0.025} position={[0, 0.36, 0]}>
+              <meshStandardMaterial color="#F8FAFC" roughness={0.52} />
+            </RoundedBox>
+            {/* Rejillas */}
+            {[-0.22, -0.11, 0, 0.11, 0.22].map((x) => (
+              <mesh key={x} position={[x, 0.38, 0.073]}>
+                <boxGeometry args={[0.05, 0.34, 0.015]} />
+                <meshStandardMaterial
+                  color={isOn ? '#F97316' : '#CBD5E1'}
+                  emissive={isOn ? '#EA580C' : '#000000'}
+                  emissiveIntensity={isOn ? 0.85 : 0}
+                />
+              </mesh>
+            ))}
+            {/* Patas */}
+            <mesh position={[-0.28, 0.05, 0]}>
+              <boxGeometry args={[0.06, 0.1, 0.22]} />
+              <meshStandardMaterial color="#475569" roughness={0.6} />
+            </mesh>
+            <mesh position={[0.28, 0.05, 0]}>
+              <boxGeometry args={[0.06, 0.1, 0.22]} />
+              <meshStandardMaterial color="#475569" roughness={0.6} />
+            </mesh>
+          </group>
+        );
+
+      case 'heater-oil':
+        return (
+          <group>
+            {[-0.24, -0.14, -0.04, 0.06, 0.16, 0.26].map((x) => (
+              <RoundedBox key={x} args={[0.06, 0.54, 0.22]} radius={0.02} position={[x, 0.34, 0]}>
+                <meshStandardMaterial
+                  color={isOn ? '#FEF3C7' : '#E5E7EB'}
+                  emissive={isOn ? '#F59E0B' : '#000000'}
+                  emissiveIntensity={isOn ? 0.35 : 0}
+                  roughness={0.5}
+                />
+              </RoundedBox>
+            ))}
+            <mesh position={[0, 0.05, 0]}>
+              <boxGeometry args={[0.58, 0.04, 0.28]} />
+              <meshStandardMaterial color="#334155" roughness={0.6} />
+            </mesh>
+          </group>
+        );
+
+      case 'ceiling-fan':
+        return (
+          <group>
+            <mesh position={[0, 0.14, 0]}>
+              <cylinderGeometry args={[0.04, 0.04, 0.28, 10]} />
+              <meshStandardMaterial color="#475569" roughness={0.5} />
+            </mesh>
+            <group ref={fanRef}>
+              <mesh>
+                <cylinderGeometry args={[0.14, 0.14, 0.08, 14]} />
+                <meshStandardMaterial color="#F8FAFC" roughness={0.45} />
+              </mesh>
+              {[0, Math.PI / 2, Math.PI, (3 * Math.PI) / 2].map((ang, i) => (
+                <group key={i} rotation={[0, ang, 0]}>
+                  <mesh position={[0.42, 0, 0]}>
+                    <boxGeometry args={[0.64, 0.02, 0.14]} />
+                    <meshStandardMaterial color="#D9B382" roughness={0.65} />
+                  </mesh>
+                </group>
+              ))}
+            </group>
+          </group>
+        );
+
+      case 'floor-lamp':
+        return (
+          <group>
+            <mesh position={[0, 0.03, 0]}>
+              <cylinderGeometry args={[0.2, 0.22, 0.06, 16]} />
+              <meshStandardMaterial color="#334155" roughness={0.55} />
+            </mesh>
+            <mesh position={[0, 0.78, 0]}>
+              <cylinderGeometry args={[0.025, 0.03, 1.48, 10]} />
+              <meshStandardMaterial color="#475569" metalness={0.45} roughness={0.4} />
+            </mesh>
+            <mesh position={[0, 1.56, 0]}>
+              <cylinderGeometry args={[0.18, 0.26, 0.34, 16]} />
+              <meshStandardMaterial
+                color={isOn ? (placed.ecoMode ? '#ECFDF5' : '#FEF3C7') : '#E7E1D8'}
+                emissive={isOn ? (placed.ecoMode ? '#6EE7B7' : '#F59E0B') : '#000000'}
+                emissiveIntensity={isOn ? 1.05 : 0}
+                roughness={0.7}
+              />
+            </mesh>
+          </group>
+        );
+
+      default:
+        return (
+          <RoundedBox args={[0.4, 0.4, 0.4]} radius={0.04} position={[0, 0.2, 0]}>
+            <meshStandardMaterial color="#94A3B8" roughness={0.6} />
+          </RoundedBox>
+        );
+    }
+  };
+
+  return (
+    <group
+      position={position}
+      rotation={[0, rotationY, 0]}
+      onClick={(e) => {
+        e.stopPropagation();
+        onSelect();
+      }}
+      onPointerOver={() => {
+        document.body.style.cursor = 'pointer';
+      }}
+      onPointerOut={() => {
+        document.body.style.cursor = 'auto';
+      }}
+    >
+      {renderBody()}
+
+      {/* LED standby rojo parpadeante */}
+      {isStandby && (
+        <mesh position={[0.2, 0.08, 0.22]}>
+          <sphereGeometry args={[0.028, 10, 10]} />
+          <meshStandardMaterial
+            ref={standbyLedRef}
+            color="#F43F5E"
+            emissive="#F43F5E"
+            emissiveIntensity={0.8}
+          />
+        </mesh>
+      )}
+
+      {/* Anillo de selección */}
+      {selected && (
+        <mesh position={[0, def.meshType === 'ceiling-fan' || def.meshType === 'ac-split' || def.meshType === 'hood' ? -0.18 : 0.03, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+          <ringGeometry args={[0.44, 0.54, 32]} />
+          <meshStandardMaterial color="#10B981" emissive="#10B981" emissiveIntensity={0.5} />
+        </mesh>
+      )}
+
+      {/* Aura de gasto / visión térmica */}
+      {thermalAuraEnabled && (
+        <mesh position={[0, def.meshType === 'ceiling-fan' || def.meshType === 'ac-split' || def.meshType === 'hood' ? -0.22 : 0.02, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+          <circleGeometry args={[auraLevel === 'vampire' ? 0.68 : 0.52, 28]} />
+          <meshStandardMaterial
+            ref={auraMatRef}
+            color={auraColor}
+            emissive={auraColor}
+            emissiveIntensity={0.65}
+            transparent
+            opacity={0.55}
+            depthWrite={false}
+          />
+        </mesh>
+      )}
+    </group>
+  );
+};

@@ -1,0 +1,3 @@
+# Placeholder de ads.txt antes de la aprobación de Google AdSense.
+# Sustituye la línea siguiente por tu identificador real de editor:
+# google.com, pub-XXXXXXXXXXXXXXXX, DIRECT, f08c47fec0942fa0

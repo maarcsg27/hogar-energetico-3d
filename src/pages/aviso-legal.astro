@@ -1,0 +1,49 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { SITE_CONFIG } from '../config/site';
+---
+
+<BaseLayout
+  title={`Aviso legal | ${SITE_CONFIG.brandName}`}
+  description="Información legal, titularidad y condiciones de uso de Hogar Energético 3D."
+  canonicalPath="/aviso-legal"
+>
+  <article class="max-w-3xl card-warm p-6 sm:p-8 space-y-5">
+    <h1 class="text-2xl sm:text-3xl font-extrabold text-[#1F2937]">Aviso legal</h1>
+
+    <section class="space-y-2 text-sm text-[#374151] leading-relaxed">
+      <h2 class="text-lg font-bold text-[#1F2937]">1. Información general</h2>
+      <p>
+        En cumplimiento de la Ley 34/2002, de 11 de julio, de Servicios de la Sociedad de la
+        Información y de Comercio Electrónico (LSSI-CE), se informa que este sitio web opera bajo
+        la denominación <strong>{SITE_CONFIG.brandName}</strong> ({SITE_CONFIG.siteUrl}).
+      </p>
+      <p>
+        Titular del proyecto: {SITE_CONFIG.ownerName}. Correo de contacto:{' '}
+        <a href={`mailto:${SITE_CONFIG.contactEmail}`} class="text-[#059669] underline">
+          {SITE_CONFIG.contactEmail}
+        </a>
+        .
+      </p>
+    </section>
+
+    <section class="space-y-2 text-sm text-[#374151] leading-relaxed">
+      <h2 class="text-lg font-bold text-[#1F2937]">2. Naturaleza orientativa de los cálculos</h2>
+      <p>
+        Todas las cifras de consumo energético, precios de electricidad, ahorro mensual, índices de
+        eficiencia y plazos de amortización mostrados en este simulador son{' '}
+        <strong>estimaciones orientativas</strong> con fines divulgativos e informativos. No
+        constituyen asesoría energética, fiscal ni contractual vinculante.
+      </p>
+    </section>
+
+    <section class="space-y-2 text-sm text-[#374151] leading-relaxed">
+      <h2 class="text-lg font-bold text-[#1F2937]">3. Propiedad intelectual</h2>
+      <p>
+        El diseño, código fuente, gráficos procedurales 3D, textos y estructura de datos propios
+        pertenecen al titular de este sitio web o se utilizan con licencias compatibles. Los datos
+        públicos de referencia del PVPC proceden de Red Eléctrica de España (apidatos.ree.es).
+      </p>
+    </section>
+  </article>
+</BaseLayout>

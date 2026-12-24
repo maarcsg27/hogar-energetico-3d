@@ -1,0 +1,34 @@
+name: Actualizar PVPC diario (REE)
+
+on:
+  schedule:
+    - cron: '30 7 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update-pvpc:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Descargar precios PVPC desde REE APIDatos
+        run: node scripts/fetch-pvpc.mjs
+
+      - name: Commit y push si han cambiado los precios
+        run: |
+          if git diff --quiet src/data/pvpc-fallback.json public/data/pvpc-latest.json; then
+            echo "Sin cambios en PVPC."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add src/data/pvpc-fallback.json public/data/pvpc-latest.json
+          git commit -m "chore(data): actualizar precios PVPC diarios"
+          git push origin main

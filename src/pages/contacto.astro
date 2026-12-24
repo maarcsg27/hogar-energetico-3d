@@ -1,0 +1,40 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { SITE_CONFIG } from '../config/site';
+---
+
+<BaseLayout
+  title={`Contacto | ${SITE_CONFIG.brandName}`}
+  description="Cómo contactar con el equipo de Hogar Energético 3D para sugerencias, correcciones de datos o consultas."
+  canonicalPath="/contacto"
+>
+  <article class="max-w-3xl card-warm p-6 sm:p-8 space-y-5">
+    <h1 class="text-2xl sm:text-3xl font-extrabold text-[#1F2937]">Contacto</h1>
+    <p class="text-sm sm:text-base text-[#374151] leading-relaxed">
+      ¿Has encontrado una potencia que deberíamos ajustar, quieres proponer un nuevo
+      electrodoméstico para el diorama o necesitas comunicarte con nosotros por motivos legales?
+    </p>
+
+    <div class="bg-[#FAF7F2] border border-[#E7E1D8] rounded-xl p-5 space-y-2 text-sm">
+      <p class="font-bold text-[#1F2937]">Correo electrónico</p>
+      <p>
+        <a href={`mailto:${SITE_CONFIG.contactEmail}`} class="text-[#059669] font-semibold underline">
+          {SITE_CONFIG.contactEmail}
+        </a>
+      </p>
+      <p class="text-xs text-[#6B7280] pt-1">
+        No utilizamos formularios que almacenen tus datos personales en bases de datos propias.
+      </p>
+    </div>
+
+    <div class="text-xs text-[#6B7280]">
+      <p>
+        También puedes revisar nuestra metodología de cálculo en{' '}
+        <a href="/sobre-nosotros" class="text-[#059669] font-semibold hover:underline">
+          Sobre nosotros
+        </a>
+        .
+      </p>
+    </div>
+  </article>
+</BaseLayout>

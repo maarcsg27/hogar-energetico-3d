@@ -1,0 +1,50 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { SITE_CONFIG } from '../config/site';
+---
+
+<BaseLayout
+  title={`Sobre nosotros y metodología | ${SITE_CONFIG.brandName}`}
+  description="Conoce el propósito de Hogar Energético 3D y las fórmulas transparentes con las que estimamos el consumo eléctrico doméstico en España."
+  canonicalPath="/sobre-nosotros"
+>
+  <article class="max-w-3xl card-warm p-6 sm:p-8 space-y-5">
+    <h1 class="text-2xl sm:text-3xl font-extrabold text-[#1F2937]">
+      Sobre nosotros y metodología de cálculo
+    </h1>
+    <p class="text-sm sm:text-base text-[#374151] leading-relaxed">
+      <strong>{SITE_CONFIG.brandName}</strong> nace con una idea sencilla: entender la factura de
+      la luz en España no debería requerir hojas de cálculo complicadas. Convirtiendo cada estancia
+      en un diorama visual e interactivo, cualquier persona puede comprobar en segundos qué
+      electrodomésticos pesan más y qué cambios ofrecen mayor ahorro real.
+    </p>
+
+    <section class="space-y-2 text-sm text-[#374151] leading-relaxed">
+      <h2 class="text-lg font-bold text-[#1F2937]">Fuentes de referencia</h2>
+      <ul class="list-disc pl-5 space-y-1.5">
+        <li>
+          <strong>Precios PVPC 24 horas:</strong> obtenidos de la API pública de Red Eléctrica de
+          España (<code>apidatos.ree.es</code>) y guardados en formato estático para una carga
+          instantánea.
+        </li>
+        <li>
+          <strong>Peajes 2.0TD:</strong> horarios oficiales de Valle (00:00–08:00 y fines de
+          semana), Llano y Punta vigentes en España.
+        </li>
+        <li>
+          <strong>Impuestos:</strong> Impuesto Especial sobre la Electricidad (5,1127 %) e IVA
+          (21 %), activables o desactivables en cualquier momento dentro del simulador.
+        </li>
+      </ul>
+    </section>
+
+    <section class="space-y-2 text-sm text-[#374151] leading-relaxed">
+      <h2 class="text-lg font-bold text-[#1F2937]">Transparencia y pruebas automatizadas</h2>
+      <p>
+        Todos los motores matemáticos del simulador están escritos en TypeScript puro y cuentan
+        con pruebas unitarias automatizadas para garantizar coherencia entre los resultados en 3D,
+        el modo ligero 2D y las tablas estáticas de cada guía.
+      </p>
+    </section>
+  </article>
+</BaseLayout>

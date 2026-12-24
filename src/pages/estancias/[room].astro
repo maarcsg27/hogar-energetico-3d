@@ -1,0 +1,188 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { SimulatorApp } from '../../components/ui/SimulatorApp';
+import { getAppliancesByRoom } from '../../data/appliances';
+import { PHASE1_ROOMS } from '../../data/rooms';
+import { ROOM_FAQS } from '../../data/faqs';
+import pvpcFallback from '../../data/pvpc-fallback.json';
+import { calculateApplianceCost } from '../../lib/energy-engine';
+import { formatEur, formatWatts } from '../../lib/format';
+import { SITE_CONFIG } from '../../config/site';
+import type { RoomDef, TariffConfig } from '../../lib/types';
+
+export function getStaticPaths() {
+  return PHASE1_ROOMS.map((room) => ({
+    params: { room: room.slug },
+    props: { room },
+  }));
+}
+
+const { room } = Astro.props as { room: RoomDef };
+const roomId = room.id as 'cocina' | 'salon';
+const appliances = getAppliancesByRoom(room.id);
+const faqs = ROOM_FAQS[roomId];
+const otherRoom = PHASE1_ROOMS.find((r) => r.id !== room.id);
+
+const defaultTariff: TariffConfig = {
+  mode: 'pvpc',
+  fixedPrice: 0.15,
+  puntaPrice: 0.24,
+  llanoPrice: 0.16,
+  vallePrice: 0.10,
+  pvpcHourly: pvpcFallback.hourly,
+  pvpcDate: pvpcFallback.date,
+  contractedPowerKw: 4.6,
+  includeTaxes: true,
+};
+
+const tableRows = appliances.map((def) => {
+  const base = {
+    instanceId: def.id,
+    slotId: 'static',
+    roomId: def.roomId,
+    applianceId: def.id,
+    state: 'on' as const,
+    hoursPerDay: def.defaultHoursPerDay,
+    daysPerWeek: def.defaultDaysPerWeek,
+    period: def.defaultPeriod,
+    ecoMode: false,
+  };
+  const defResult = calculateApplianceCost(
+    { ...base, energyClass: def.defaultEnergyClass },
+    def,
+    defaultTariff
+  );
+  const classAResult = calculateApplianceCost(
+    { ...base, energyClass: 'A' },
+    def,
+    defaultTariff
+  );
+  const classGResult = calculateApplianceCost(
+    { ...base, energyClass: 'G' },
+    def,
+    defaultTariff
+  );
+  return { def, defResult, classAResult, classGResult };
+});
+
+const jsonLd = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'WebApplication',
+    name: `Simulador 3D de ${room.name} — ${SITE_CONFIG.brandName}`,
+    url: `${SITE_CONFIG.siteUrl}/estancias/${room.slug}`,
+    applicationCategory: 'UtilityApplication',
+    operatingSystem: 'All',
+    inLanguage: 'es-ES',
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: faqs.map((faq) => ({
+      '@type': 'Question',
+      name: faq.question,
+      acceptedAnswer: { '@type': 'Answer', text: faq.answer },
+    })),
+  },
+];
+---
+
+<BaseLayout
+  title={`Consumo eléctrico en ${room.name}: simulador 3D y tabla de ahorro`}
+  description={room.description}
+  canonicalPath={`/estancias/${room.slug}`}
+  jsonLd={jsonLd}
+>
+  <nav class="text-xs text-[#6B7280] mb-3 flex items-center gap-1.5">
+    <a href="/" class="hover:text-[#10B981]">Inicio</a>
+    <span>/</span>
+    <span class="text-[#1F2937] font-semibold">{room.name}</span>
+  </nav>
+
+  <section class="mb-5">
+    <h1 class="text-2xl sm:text-3xl font-extrabold text-[#1F2937]">
+      Simulador 3D de consumo en {room.name}
+    </h1>
+    <p class="text-sm sm:text-base text-[#6B7280] mt-1 max-w-3xl">
+      {room.description}
+    </p>
+  </section>
+
+  <SimulatorApp client:idle initialRoom={roomId} />
+
+  <section class="mt-12">
+    <h2 class="text-xl font-extrabold text-[#1F2937] mb-3">
+      Consumo medio estimado en {room.name} (Clase A vs. Clase G)
+    </h2>
+    <div class="card-warm overflow-x-auto">
+      <table class="w-full text-left text-xs sm:text-sm">
+        <thead class="bg-[#FAF7F2] border-b border-[#E7E1D8] text-[#6B7280]">
+          <tr>
+            <th class="py-3 px-4 font-bold">Aparato</th>
+            <th class="py-3 px-3 font-bold">Potencia</th>
+            <th class="py-3 px-3 font-bold text-right">Clase A / mes</th>
+            <th class="py-3 px-3 font-bold text-right">Estándar / mes</th>
+            <th class="py-3 px-4 font-bold text-right">Clase G / mes</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-[#E7E1D8]">
+          {tableRows.map(({ def, defResult, classAResult, classGResult }) => (
+            <tr class="hover:bg-[#FAF7F2]/70 transition">
+              <td class="py-2.5 px-4 font-semibold text-[#1F2937]">
+                <a href={`/electrodomesticos/${def.slug}`} class="hover:text-[#059669] hover:underline">
+                  {def.name}
+                </a>
+              </td>
+              <td class="py-2.5 px-3 text-[#6B7280] tabular-nums">{formatWatts(def.watts)}</td>
+              <td class="py-2.5 px-3 text-right font-semibold text-[#059669] tabular-nums">
+                {formatEur(classAResult.costMonthEur)}
+              </td>
+              <td class="py-2.5 px-3 text-right font-bold text-[#1F2937] tabular-nums">
+                {formatEur(defResult.costMonthEur)}
+              </td>
+              <td class="py-2.5 px-4 text-right font-semibold text-[#F43F5E] tabular-nums">
+                {formatEur(classGResult.costMonthEur)}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="mt-10">
+    <h2 class="text-xl font-extrabold text-[#1F2937] mb-3">
+      Preguntas frecuentes sobre consumo en {room.name.toLowerCase()}
+    </h2>
+    <div class="flex flex-col gap-3">
+      {faqs.map((faq) => (
+        <details class="card-warm p-4 group">
+          <summary class="font-bold text-sm text-[#1F2937] cursor-pointer list-none flex items-center justify-between gap-2">
+            <span>{faq.question}</span>
+            <span class="text-[#10B981] font-bold group-open:rotate-45 transition-transform">+</span>
+          </summary>
+          <p class="text-sm text-[#6B7280] mt-2 leading-relaxed">{faq.answer}</p>
+        </details>
+      ))}
+    </div>
+  </section>
+
+  {otherRoom && (
+    <section class="mt-10 card-warm p-5 flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <p class="text-xs font-semibold uppercase tracking-wider text-[#6B7280]">
+          Siguiente estancia
+        </p>
+        <p class="text-base font-extrabold text-[#1F2937]">
+          Explora también el consumo de tu {otherRoom.name}
+        </p>
+      </div>
+      <a
+        href={`/estancias/${otherRoom.slug}`}
+        class="px-4 py-2 rounded-xl bg-[#10B981] hover:bg-[#059669] text-white text-sm font-semibold transition"
+      >
+        Ir a {otherRoom.name} →
+      </a>
+    </section>
+  )}
+</BaseLayout>

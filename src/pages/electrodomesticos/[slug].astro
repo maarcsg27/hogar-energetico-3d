@@ -1,0 +1,247 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { SimulatorApp } from '../../components/ui/SimulatorApp';
+import { APPLIANCES, getApplianceById, getAppliancesByRoom } from '../../data/appliances';
+import { generateApplianceFaqs } from '../../data/faqs';
+import pvpcFallback from '../../data/pvpc-fallback.json';
+import { calculateApplianceCost } from '../../lib/energy-engine';
+import { formatEur, formatKw, formatPercent, formatWatts } from '../../lib/format';
+import { SITE_CONFIG } from '../../config/site';
+import type { ApplianceDef, EnergyClass, TariffConfig } from '../../lib/types';
+
+export function getStaticPaths() {
+  return APPLIANCES.map((def) => ({
+    params: { slug: def.slug },
+    props: { def },
+  }));
+}
+
+const { def } = Astro.props as { def: ApplianceDef };
+const roomId = def.roomId as 'cocina' | 'salon';
+const roomLabel = roomId === 'salon' ? 'Salón' : 'Cocina';
+
+const defaultTariff: TariffConfig = {
+  mode: 'pvpc',
+  fixedPrice: 0.15,
+  puntaPrice: 0.24,
+  llanoPrice: 0.16,
+  vallePrice: 0.10,
+  pvpcHourly: pvpcFallback.hourly,
+  pvpcDate: pvpcFallback.date,
+  contractedPowerKw: 4.6,
+  includeTaxes: true,
+};
+
+const defaultPlaced = {
+  instanceId: def.id,
+  slotId: 'static',
+  roomId: def.roomId,
+  applianceId: def.id,
+  state: 'on' as const,
+  energyClass: def.defaultEnergyClass,
+  hoursPerDay: def.defaultHoursPerDay,
+  daysPerWeek: def.defaultDaysPerWeek,
+  period: def.defaultPeriod,
+  ecoMode: false,
+};
+
+const defaultResult = calculateApplianceCost(defaultPlaced, def, defaultTariff);
+
+const isAlwaysOn = def.defaultHoursPerDay >= 24;
+const scenariosHours = isAlwaysOn ? [12, 18, 24] : [1, 3, 6];
+const classes: EnergyClass[] = ['A', 'D', 'G'];
+
+const scenarioRows = scenariosHours.map((hours) => {
+  const byClass = Object.fromEntries(
+    classes.map((cls) => [
+      cls,
+      calculateApplianceCost(
+        { ...defaultPlaced, hoursPerDay: hours, daysPerWeek: 7, energyClass: cls },
+        def,
+        defaultTariff
+      ),
+    ])
+  ) as Record<EnergyClass, ReturnType<typeof calculateApplianceCost>>;
+  return { hours, byClass };
+});
+
+const faqs = generateApplianceFaqs(def, defaultResult);
+const related = getAppliancesByRoom(def.roomId)
+  .filter((item) => item.id !== def.id)
+  .slice(0, 4);
+const altDef = def.efficientAlternativeId ? getApplianceById(def.efficientAlternativeId) : undefined;
+
+const jsonLd = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'WebApplication',
+    name: `Calculadora de consumo: ${def.name}`,
+    url: `${SITE_CONFIG.siteUrl}/electrodomesticos/${def.slug}`,
+    applicationCategory: 'UtilityApplication',
+    operatingSystem: 'All',
+    inLanguage: 'es-ES',
+    offers: { '@type': 'Offer', price: '0', priceCurrency: 'EUR' },
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: faqs.map((faq) => ({
+      '@type': 'Question',
+      name: faq.question,
+      acceptedAnswer: { '@type': 'Answer', text: faq.answer },
+    })),
+  },
+];
+---
+
+<BaseLayout
+  title={`¿Cuánto consume un ${def.name.toLowerCase()} al mes? Calculadora 3D`}
+  description={`Calcula el consumo real de un ${def.name.toLowerCase()} (${formatWatts(def.watts)}) en €/día, €/mes y €/año según tarifa PVPC y etiqueta energética A–G.`}
+  canonicalPath={`/electrodomesticos/${def.slug}`}
+  jsonLd={jsonLd}
+>
+  <nav class="text-xs text-[#6B7280] mb-3 flex flex-wrap items-center gap-1.5">
+    <a href="/" class="hover:text-[#10B981]">Inicio</a>
+    <span>/</span>
+    <a href={`/estancias/${roomId}`} class="hover:text-[#10B981]">{roomLabel}</a>
+    <span>/</span>
+    <span class="text-[#1F2937] font-semibold">{def.name}</span>
+  </nav>
+
+  <section class="mb-5">
+    <h1 class="text-2xl sm:text-3xl font-extrabold text-[#1F2937]">
+      ¿Cuánto consume un {def.name.toLowerCase()} al mes? Calculadora 3D
+    </h1>
+    <p class="text-sm sm:text-base text-[#6B7280] mt-1.5 max-w-3xl">
+      {def.summary} Con uso medio ({def.defaultHoursPerDay} h/día, {def.defaultDaysPerWeek} días/sem),
+      el gasto estimado es de{' '}
+      <strong class="text-[#059669]">{formatEur(defaultResult.costMonthEur)}/mes</strong> (
+      {formatEur(defaultResult.costDayEur)}/día y {formatEur(defaultResult.costYearEur, 0)}/año).
+    </p>
+  </section>
+
+  <!-- Simulador preconfigurado con el aparato seleccionado -->
+  <SimulatorApp client:idle initialRoom={roomId} initialApplianceId={def.id} />
+
+  <!-- Tabla HTML estática para SEO (clases A, D, G) -->
+  <section class="mt-12">
+    <h2 class="text-xl font-extrabold text-[#1F2937] mb-3">
+      Tabla de consumo: {def.name} según horas de uso y clase energética
+    </h2>
+    <p class="text-xs sm:text-sm text-[#6B7280] mb-3">
+      Cálculo mensual estimado (30 días, uso diario) con PVPC de referencia ({pvpcFallback.date}),
+      IEE (5,1127 %) e IVA (21 %).
+    </p>
+    <div class="card-warm overflow-x-auto">
+      <table class="w-full text-left text-xs sm:text-sm">
+        <thead class="bg-[#FAF7F2] border-b border-[#E7E1D8] text-[#6B7280]">
+          <tr>
+            <th class="py-3 px-4 font-bold">Horas al día</th>
+            <th class="py-3 px-3 font-bold text-right">Clase A (eficiente)</th>
+            <th class="py-3 px-3 font-bold text-right">Clase D (referencia)</th>
+            <th class="py-3 px-4 font-bold text-right">Clase G (antiguo)</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-[#E7E1D8]">
+          {scenarioRows.map(({ hours, byClass }) => (
+            <tr class="hover:bg-[#FAF7F2]/70 transition">
+              <td class="py-3 px-4 font-bold text-[#1F2937]">{hours} h / día</td>
+              <td class="py-3 px-3 text-right font-semibold text-[#059669] tabular-nums">
+                {formatEur(byClass.A.costMonthEur)} / mes
+              </td>
+              <td class="py-3 px-3 text-right font-bold text-[#1F2937] tabular-nums">
+                {formatEur(byClass.D.costMonthEur)} / mes
+              </td>
+              <td class="py-3 px-4 text-right font-semibold text-[#F43F5E] tabular-nums">
+                {formatEur(byClass.G.costMonthEur)} / mes
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- Cómo hacemos este cálculo -->
+  <section class="mt-10 grid grid-cols-1 lg:grid-cols-12 gap-5">
+    <div class="lg:col-span-7 card-warm p-5">
+      <h2 class="text-lg font-extrabold text-[#1F2937]">Cómo hacemos este cálculo</h2>
+      <ul class="mt-3 space-y-2 text-sm text-[#6B7280]">
+        <li>
+          <strong class="text-[#1F2937]">Potencia nominal:</strong> {formatWatts(def.watts)} (
+          {formatKw(def.watts / 1000)}).
+        </li>
+        <li>
+          <strong class="text-[#1F2937]">Factor de trabajo real (duty cycle):</strong>{' '}
+          {formatPercent(def.dutyCycle)} del tiempo encendido.
+        </li>
+        <li>
+          <strong class="text-[#1F2937]">Consumo en espera (standby):</strong>{' '}
+          {formatWatts(def.standbyWatts)} las horas restantes del día.
+        </li>
+        <li>
+          <strong class="text-[#1F2937]">Ahorro Modo Eco:</strong> -{formatPercent(def.ecoSavingsPct)}
+          {def.ecoLabel ? ` (${def.ecoLabel})` : ''}.
+        </li>
+      </ul>
+      <p class="text-xs text-[#6B7280] mt-3 pt-3 border-t border-[#E7E1D8]">
+        Consejo principal: <strong class="text-[#1F2937]">{def.savingTip}</strong>
+      </p>
+    </div>
+
+    <div class="lg:col-span-5 card-warm p-5 flex flex-col justify-between gap-3">
+      <div>
+        <h3 class="text-base font-extrabold text-[#1F2937]">Alternativa y enlaces útiles</h3>
+        {altDef ? (
+          <p class="text-sm text-[#6B7280] mt-2">
+            ¿Buscas gastar menos? Compara directamente con{' '}
+            <a
+              href={`/electrodomesticos/${altDef.slug}`}
+              class="font-bold text-[#059669] hover:underline"
+            >
+              {altDef.name}
+            </a>{' '}
+            en el visor 3D.
+          </p>
+        ) : (
+          <p class="text-sm text-[#6B7280] mt-2">
+            Explora el resto de electrodomésticos de{' '}
+            <a href={`/estancias/${roomId}`} class="font-bold text-[#059669] hover:underline">
+              {roomLabel}
+            </a>{' '}
+            para ver el impacto combinado en tu factura.
+          </p>
+        )}
+      </div>
+
+      <div class="flex flex-wrap gap-2">
+        {related.map((item) => (
+          <a
+            href={`/electrodomesticos/${item.slug}`}
+            class="text-xs font-semibold px-3 py-1.5 rounded-xl bg-[#FAF7F2] border border-[#E7E1D8] hover:border-[#10B981] text-[#1F2937] transition"
+          >
+            {item.shortName}
+          </a>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <!-- FAQs -->
+  <section class="mt-10">
+    <h2 class="text-xl font-extrabold text-[#1F2937] mb-3">
+      Preguntas frecuentes sobre {def.name.toLowerCase()}
+    </h2>
+    <div class="flex flex-col gap-3">
+      {faqs.map((faq) => (
+        <details class="card-warm p-4 group">
+          <summary class="font-bold text-sm text-[#1F2937] cursor-pointer list-none flex items-center justify-between gap-2">
+            <span>{faq.question}</span>
+            <span class="text-[#10B981] font-bold group-open:rotate-45 transition-transform">+</span>
+          </summary>
+          <p class="text-sm text-[#6B7280] mt-2 leading-relaxed">{faq.answer}</p>
+        </details>
+      ))}
+    </div>
+  </section>
+</BaseLayout>
