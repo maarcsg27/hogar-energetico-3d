@@ -51,11 +51,11 @@ function cycleApplianceState(state: ApplianceState): ApplianceState {
 }
 
 const SLOT_BADGE_OVERRIDES: Record<string, [number, number, number]> = {
-  'k-oven': [0, 0.48, 0.42],
-  'k-cooktop': [0, 0.24, 0.05],
+  'k-oven': [-0.22, 0.34, 0.48],
+  'k-cooktop': [-0.3, 0.44, 0.05],
   'k-hood': [0, 0.62, 0.05],
-  'k-dishwasher': [0, 0.42, 0.42],
-  'k-counter-1': [0, 0.45, 0.0],
+  'k-dishwasher': [0.05, 0.32, 0.46],
+  'k-counter-1': [0.15, 0.76, -0.02],
   'b-mirror-led': [0, 0.56, 0.05],
   'b-hairdryer': [0.12, 0.34, 0.08],
   'b-counter': [-0.12, 0.34, 0.08],
