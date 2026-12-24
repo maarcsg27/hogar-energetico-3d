@@ -42,11 +42,11 @@ const BG_TINTS: Record<PeriodPreview, string> = {
 };
 
 const FLOOR_FILLS: Record<string, string> = {
-  cocina: '#F3EFE6',
-  salon: '#EADBC8',
-  bano: '#E2EEF0',
-  despacho: '#EFE3D3',
-  lavadero: '#E5E7EB',
+  cocina: '#DCEEE1',
+  salon: '#F5E1CC',
+  bano: '#D2ECF7',
+  despacho: '#E4E0F7',
+  lavadero: '#D5DEE8',
 };
 
 function toPlan(x: number, z: number): [number, number] {

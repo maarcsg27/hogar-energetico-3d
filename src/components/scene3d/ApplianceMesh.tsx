@@ -1,7 +1,8 @@
-import React, { useRef } from 'react';
-import { useFrame } from '@react-three/fiber';
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useFrame, useThree } from '@react-three/fiber';
 import { RoundedBox } from '@react-three/drei';
 import * as THREE from 'three';
+import { toCreasedNormals } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { ApplianceCostResult, ApplianceDef, PlacedAppliance } from '../../lib/types';
 
 interface ApplianceMeshProps {
@@ -12,8 +13,41 @@ interface ApplianceMeshProps {
   rotationY: number;
   selected: boolean;
   thermalAuraEnabled: boolean;
+  showOutline?: boolean;
+  interactive?: boolean;
   onSelect: () => void;
 }
+
+const OUTLINE_VERTEX_SHADER = `
+uniform float thickness;
+uniform vec2 resolution;
+void main() {
+  vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
+  vec4 clipPosition = projectionMatrix * mvPosition;
+  vec3 viewNormal = normalize(normalMatrix * normal);
+  vec4 clipNormal = projectionMatrix * vec4(viewNormal, 0.0);
+  float len = length(clipNormal.xy);
+  vec2 dir = len > 0.0001 ? clipNormal.xy / len : vec2(0.0);
+  clipPosition.xy += dir * (thickness / max(resolution, vec2(1.0))) * clipPosition.w * 2.0;
+  clipPosition.z += 0.0004 * clipPosition.w;
+  gl_Position = clipPosition;
+}
+`;
+
+const OUTLINE_FRAGMENT_SHADER = `
+uniform vec3 color;
+uniform float opacity;
+void main() {
+  gl_FragColor = vec4(color, opacity);
+}
+`;
+
+const SKIP_OUTLINE_GEOMS = new Set([
+  'PlaneGeometry',
+  'RingGeometry',
+  'CircleGeometry',
+  'SphereGeometry',
+]);
 
 const AURA_COLORS: Record<'low' | 'medium' | 'high' | 'vampire', string> = {
   low: '#10B981',
@@ -32,6 +66,8 @@ export const ApplianceMesh: React.FC<ApplianceMeshProps> = ({
   rotationY,
   selected,
   thermalAuraEnabled,
+  showOutline = true,
+  interactive = true,
   onSelect,
 }) => {
   const fanRef = useRef<THREE.Group>(null);
@@ -41,6 +77,154 @@ export const ApplianceMesh: React.FC<ApplianceMeshProps> = ({
   const chargePulseRef = useRef<THREE.MeshStandardMaterial>(null);
   const standbyLedRef = useRef<THREE.MeshStandardMaterial>(null);
   const auraMatRef = useRef<THREE.MeshStandardMaterial>(null);
+  const bodyGroupRef = useRef<THREE.Group>(null);
+  const hitboxGroupRef = useRef<THREE.Group>(null);
+
+  const [hovered, setHovered] = useState(false);
+  const { size } = useThree();
+
+  const outlineMaterial = useMemo(
+    () =>
+      new THREE.ShaderMaterial({
+        uniforms: {
+          color: { value: new THREE.Color('#18181B') },
+          opacity: { value: 0.86 },
+          thickness: { value: 1.65 },
+          resolution: { value: new THREE.Vector2(1280, 720) },
+        },
+        vertexShader: OUTLINE_VERTEX_SHADER,
+        fragmentShader: OUTLINE_FRAGMENT_SHADER,
+        side: THREE.BackSide,
+        transparent: true,
+        depthWrite: true,
+      }),
+    []
+  );
+
+  useEffect(() => {
+    return () => {
+      outlineMaterial.dispose();
+    };
+  }, [outlineMaterial]);
+
+  useEffect(() => {
+    outlineMaterial.uniforms.resolution.value.set(
+      Math.max(1, size.width),
+      Math.max(1, size.height)
+    );
+  }, [outlineMaterial, size.width, size.height]);
+
+  useEffect(() => {
+    if (selected) {
+      outlineMaterial.uniforms.color.value.set('#059669');
+      outlineMaterial.uniforms.thickness.value = 2.7;
+      outlineMaterial.uniforms.opacity.value = 1.0;
+    } else if (interactive && hovered) {
+      outlineMaterial.uniforms.color.value.set('#09090B');
+      outlineMaterial.uniforms.thickness.value = 2.8;
+      outlineMaterial.uniforms.opacity.value = 1.0;
+    } else {
+      outlineMaterial.uniforms.color.value.set('#18181B');
+      outlineMaterial.uniforms.thickness.value = 1.65;
+      outlineMaterial.uniforms.opacity.value = 0.86;
+    }
+  }, [outlineMaterial, selected, hovered, interactive]);
+
+  useLayoutEffect(() => {
+    const bodyGroup = bodyGroupRef.current;
+    const hitboxGroup = hitboxGroupRef.current;
+    if (!bodyGroup) return;
+
+    bodyGroup.updateMatrixWorld(true);
+    const invParent = new THREE.Matrix4().copy(bodyGroup.matrixWorld).invert();
+    const relMatrix = new THREE.Matrix4();
+    const meshBox = new THREE.Box3();
+    const combinedBox = new THREE.Box3();
+
+    const targetMeshes: THREE.Mesh[] = [];
+    bodyGroup.traverse((obj) => {
+      if (!(obj instanceof THREE.Mesh)) return;
+      if (obj.userData.isOutline || obj.userData.isHitbox) return;
+      const geom = obj.geometry;
+      if (!geom) return;
+
+      geom.computeBoundingBox();
+      if (geom.boundingBox) {
+        relMatrix.multiplyMatrices(invParent, obj.matrixWorld);
+        meshBox.copy(geom.boundingBox).applyMatrix4(relMatrix);
+        combinedBox.union(meshBox);
+      }
+
+      if (!showOutline) return;
+      if (SKIP_OUTLINE_GEOMS.has(geom.type)) return;
+
+      const mat = Array.isArray(obj.material) ? obj.material[0] : obj.material;
+      if (mat && 'transparent' in mat && mat.transparent) return;
+
+      if (geom.boundingBox) {
+        const sizeVec = new THREE.Vector3();
+        geom.boundingBox.getSize(sizeVec);
+        if (Math.min(sizeVec.x, sizeVec.y, sizeVec.z) < 0.019) return;
+      }
+
+      targetMeshes.push(obj);
+    });
+
+    const addedOutlines: Array<{ parent: THREE.Object3D; mesh: THREE.Mesh; geom: THREE.BufferGeometry }> = [];
+    for (const mesh of targetMeshes) {
+      const cloned = mesh.geometry.clone();
+      const creasedGeom = toCreasedNormals(cloned, Math.PI);
+      if (creasedGeom !== cloned) {
+        cloned.dispose();
+      }
+      const outlineMesh = new THREE.Mesh(creasedGeom, outlineMaterial);
+      outlineMesh.userData.isOutline = true;
+      outlineMesh.raycast = () => {};
+      mesh.add(outlineMesh);
+      addedOutlines.push({ parent: mesh, mesh: outlineMesh, geom: creasedGeom });
+    }
+
+    let hitboxMesh: THREE.Mesh | null = null;
+    let hitboxGeom: THREE.BoxGeometry | null = null;
+    let hitboxMat: THREE.MeshBasicMaterial | null = null;
+
+    if (interactive && hitboxGroup && !combinedBox.isEmpty()) {
+      const bSize = new THREE.Vector3();
+      const bCenter = new THREE.Vector3();
+      combinedBox.getSize(bSize);
+      combinedBox.getCenter(bCenter);
+
+      if (bSize.x < 0.48 || bSize.y < 0.48 || bSize.z < 0.48) {
+        hitboxGeom = new THREE.BoxGeometry(
+          Math.max(bSize.x + 0.14, 0.48),
+          Math.max(bSize.y + 0.14, 0.48),
+          Math.max(bSize.z + 0.14, 0.48)
+        );
+        hitboxMat = new THREE.MeshBasicMaterial({
+          transparent: true,
+          opacity: 0,
+          depthWrite: false,
+          colorWrite: false,
+        });
+        hitboxMesh = new THREE.Mesh(hitboxGeom, hitboxMat);
+        hitboxMesh.position.copy(bCenter);
+        hitboxMesh.userData.isHitbox = true;
+        hitboxGroup.add(hitboxMesh);
+      }
+    }
+
+    return () => {
+      for (const entry of addedOutlines) {
+        entry.parent.remove(entry.mesh);
+        entry.geom.dispose();
+      }
+      if (hitboxMesh && hitboxGroup) {
+        hitboxGroup.remove(hitboxMesh);
+      }
+      hitboxGeom?.dispose();
+      hitboxMat?.dispose();
+    };
+  }, [showOutline, interactive, def.meshType, def.id, outlineMaterial]);
 
   const isOn = placed.state === 'on';
   const isStandby = placed.state === 'standby';
@@ -49,6 +233,15 @@ export const ApplianceMesh: React.FC<ApplianceMeshProps> = ({
 
   useFrame((state, delta) => {
     const t = state.clock.elapsedTime;
+
+    if (bodyGroupRef.current) {
+      const targetScale = interactive && hovered ? 1.035 : 1.0;
+      const cur = bodyGroupRef.current.scale.x;
+      if (Math.abs(cur - targetScale) > 0.0005) {
+        const next = THREE.MathUtils.lerp(cur, targetScale, Math.min(1, delta * 12));
+        bodyGroupRef.current.scale.setScalar(next);
+      }
+    }
 
     if (fanRef.current && isOn && (def.meshType === 'ceiling-fan' || def.meshType === 'extractor' || def.meshType === 'stand-fan')) {
       fanRef.current.rotation.z += def.meshType === 'extractor' || def.meshType === 'stand-fan' ? delta * 6.5 : 0;
@@ -1041,14 +1234,20 @@ export const ApplianceMesh: React.FC<ApplianceMeshProps> = ({
         e.stopPropagation();
         onSelect();
       }}
-      onPointerOver={() => {
+      onPointerOver={(e) => {
+        if (interactive) {
+          e.stopPropagation();
+          setHovered(true);
+        }
         document.body.style.cursor = 'pointer';
       }}
       onPointerOut={() => {
+        if (interactive) setHovered(false);
         document.body.style.cursor = 'auto';
       }}
     >
-      {renderBody()}
+      <group ref={bodyGroupRef}>{renderBody()}</group>
+      <group ref={hitboxGroupRef} />
 
       {isStandby && (
         <mesh position={[0.2, 0.08, 0.22]}>
@@ -1066,6 +1265,13 @@ export const ApplianceMesh: React.FC<ApplianceMeshProps> = ({
         <mesh position={[0, ringY, 0]} rotation={[-Math.PI / 2, 0, 0]}>
           <ringGeometry args={[0.44, 0.54, 32]} />
           <meshStandardMaterial color="#10B981" emissive="#10B981" emissiveIntensity={0.5} />
+        </mesh>
+      )}
+
+      {interactive && hovered && !selected && (
+        <mesh position={[0, ringY, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+          <ringGeometry args={[0.42, 0.5, 32]} />
+          <meshStandardMaterial color="#111827" transparent opacity={0.45} />
         </mesh>
       )}
 

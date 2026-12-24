@@ -10,6 +10,7 @@ interface RoomDioramaProps {
   slots: Array<{ id: string; position: [number, number, number] }>;
   hideEmptySlotMarkers?: boolean;
   highlighted?: boolean;
+  sceneScope?: 'overview' | 'room';
 }
 
 const WINDOW_GLASS: Record<PeriodPreview, string> = {
@@ -18,13 +19,15 @@ const WINDOW_GLASS: Record<PeriodPreview, string> = {
   punta: '#38BDF8',
 };
 
-const WALL_COLORS: Partial<Record<RoomId, [string, string]>> = {
-  cocina: ['#EFEAE0', '#E9E2D7'],
-  salon: ['#F3EEE6', '#ECE6DC'],
-  bano: ['#F4F8F9', '#E6F0F2'],
-  despacho: ['#F5F1EB', '#ECE6DC'],
-  lavadero: ['#F3F4F6', '#E5E7EB'],
+const OVERVIEW_WALL_COLORS: Partial<Record<RoomId, [string, string, string]>> = {
+  cocina: ['#D2E7D8', '#C1DEC9', '#A8CEB4'],
+  salon: ['#F3DAC2', '#E8C8AB', '#D7B18E'],
+  bano: ['#C5E5F2', '#B0DAEC', '#95CAE0'],
+  despacho: ['#DDD8F4', '#CCC6EC', '#B6AFE0'],
+  lavadero: ['#CBD5E1', '#B8C5D6', '#9FB0C4'],
 };
+
+const ZOOMED_WALL_COLORS: [string, string, string] = ['#EFF1F4', '#E6E9EE', '#D8DDE5'];
 
 export const RoomDiorama: React.FC<RoomDioramaProps> = ({
   roomId,
@@ -34,9 +37,13 @@ export const RoomDiorama: React.FC<RoomDioramaProps> = ({
   slots,
   hideEmptySlotMarkers = false,
   highlighted = false,
+  sceneScope = 'room',
 }) => {
   const windowColor = WINDOW_GLASS[period];
-  const [backWallColor, leftWallColor] = WALL_COLORS[roomId] ?? ['#EFEAE0', '#E9E2D7'];
+  const isOverview = sceneScope === 'overview';
+  const [backWallColor, leftWallColor, baseboardColor] = isOverview
+    ? (OVERVIEW_WALL_COLORS[roomId] ?? ZOOMED_WALL_COLORS)
+    : ZOOMED_WALL_COLORS;
 
   return (
     <group>
@@ -65,7 +72,15 @@ export const RoomDiorama: React.FC<RoomDioramaProps> = ({
                 >
                   <boxGeometry args={[1, 0.02, 1]} />
                   <meshStandardMaterial
-                    color={isLight ? '#F3EFE6' : '#DDE5DC'}
+                    color={
+                      isOverview
+                        ? isLight
+                          ? '#F9F6EE'
+                          : '#BFD8C7'
+                        : isLight
+                        ? '#F4F2EC'
+                        : '#E3E8E4'
+                    }
                     roughness={0.78}
                   />
                 </mesh>
@@ -79,12 +94,12 @@ export const RoomDiorama: React.FC<RoomDioramaProps> = ({
         <group>
           <mesh position={[0, -0.005, 0]} receiveShadow>
             <boxGeometry args={[6, 0.02, 6]} />
-            <meshStandardMaterial color="#C9A27A" roughness={0.76} />
+            <meshStandardMaterial color={isOverview ? '#BE8859' : '#CCA57F'} roughness={0.76} />
           </mesh>
           {[-2.2, -1.4, -0.6, 0.2, 1.0, 1.8].map((z) => (
             <mesh key={`plank-${z}`} position={[0, 0.006, z]}>
               <boxGeometry args={[6, 0.003, 0.025]} />
-              <meshStandardMaterial color="#B98F66" roughness={0.85} />
+              <meshStandardMaterial color={isOverview ? '#A26F43' : '#BA9068'} roughness={0.85} />
             </mesh>
           ))}
           <mesh position={[-0.2, 0.015, 0.5]} receiveShadow>
@@ -111,7 +126,15 @@ export const RoomDiorama: React.FC<RoomDioramaProps> = ({
                 >
                   <boxGeometry args={[1, 0.02, 1]} />
                   <meshStandardMaterial
-                    color={isLight ? '#E2EEF0' : '#D3E5E9'}
+                    color={
+                      isOverview
+                        ? isLight
+                          ? '#D9F1F7'
+                          : '#B4DFEC'
+                        : isLight
+                        ? '#E7F1F4'
+                        : '#DCE9ED'
+                    }
                     roughness={0.58}
                   />
                 </mesh>
@@ -130,12 +153,12 @@ export const RoomDiorama: React.FC<RoomDioramaProps> = ({
         <group>
           <mesh position={[0, -0.005, 0]} receiveShadow>
             <boxGeometry args={[6, 0.02, 6]} />
-            <meshStandardMaterial color="#D5B594" roughness={0.78} />
+            <meshStandardMaterial color={isOverview ? '#C7A07B' : '#D6B899'} roughness={0.78} />
           </mesh>
           {[-2.2, -1.4, -0.6, 0.2, 1.0, 1.8].map((z) => (
             <mesh key={`dplank-${z}`} position={[0, 0.006, z]}>
               <boxGeometry args={[6, 0.003, 0.025]} />
-              <meshStandardMaterial color="#C29F7C" roughness={0.85} />
+              <meshStandardMaterial color={isOverview ? '#AE8661' : '#C4A280'} roughness={0.85} />
             </mesh>
           ))}
           <mesh position={[0.1, 0.015, -0.95]}>
@@ -149,7 +172,7 @@ export const RoomDiorama: React.FC<RoomDioramaProps> = ({
         <group>
           <mesh position={[0, -0.005, 0]} receiveShadow>
             <boxGeometry args={[6, 0.02, 6]} />
-            <meshStandardMaterial color="#E5E7EB" roughness={0.72} />
+            <meshStandardMaterial color={isOverview ? '#BCC6D3' : '#E2E6EC'} roughness={0.72} />
           </mesh>
           {/* Plaza delimitada para carga EV */}
           <mesh position={[-1.4, 0.008, 1.25]}>
@@ -174,7 +197,7 @@ export const RoomDiorama: React.FC<RoomDioramaProps> = ({
       </mesh>
       <mesh position={[0, 0.09, -2.99]}>
         <boxGeometry args={[6, 0.18, 0.04]} />
-        <meshStandardMaterial color="#D6CFC4" roughness={0.75} />
+        <meshStandardMaterial color={baseboardColor} roughness={0.75} />
       </mesh>
 
       {/* Pared izquierda (x = -3) */}
@@ -184,7 +207,7 @@ export const RoomDiorama: React.FC<RoomDioramaProps> = ({
       </mesh>
       <mesh position={[-2.99, 0.09, 0]}>
         <boxGeometry args={[0.04, 0.18, 6]} />
-        <meshStandardMaterial color="#D6CFC4" roughness={0.75} />
+        <meshStandardMaterial color={baseboardColor} roughness={0.75} />
       </mesh>
 
       {/* Remates arquitectónicos oscuros en coronación de muros (estilo Sims/Habbo) */}

@@ -69,6 +69,33 @@ const SCENE_LIGHTING: Record<
   },
 };
 
+const ROOM_LIGHTING: Record<
+  PeriodPreview,
+  { bg: string; ambient: number; dirColor: string; dirIntensity: number; hemiSky: string }
+> = {
+  valle: {
+    bg: '#E8F0FA',
+    ambient: 0.72,
+    dirColor: '#F8FAFC',
+    dirIntensity: 1.0,
+    hemiSky: '#F1F5F9',
+  },
+  llano: {
+    bg: '#F3F4F6',
+    ambient: 0.85,
+    dirColor: '#FFFFFF',
+    dirIntensity: 1.18,
+    hemiSky: '#FAFAF9',
+  },
+  punta: {
+    bg: '#F9ECEF',
+    ambient: 0.88,
+    dirColor: '#FFFBFB',
+    dirIntensity: 1.22,
+    hemiSky: '#FDF4F5',
+  },
+};
+
 function detectWebGL(): boolean {
   if (typeof window === 'undefined') return false;
   try {
@@ -394,7 +421,7 @@ export const HouseScene: React.FC<HouseSceneProps> = ({
     );
   }
 
-  const lighting = SCENE_LIGHTING[period];
+  const lighting = sceneScope === 'room' ? ROOM_LIGHTING[period] : SCENE_LIGHTING[period];
   const slotMap = new Map(room.slots.map((s) => [s.id, s]));
   const occupiedSlotIds = new Set(placed.map((p) => p.slotId));
 
@@ -444,7 +471,9 @@ export const HouseScene: React.FC<HouseSceneProps> = ({
         >
           <color attach="background" args={[sceneScope === 'overview' ? '#D6F0D1' : lighting.bg]} />
 
-          <hemisphereLight args={[lighting.hemiSky, '#A7D79A', 0.85]} />
+          <hemisphereLight
+            args={[lighting.hemiSky, sceneScope === 'room' ? '#CBD5E1' : '#A7D79A', 0.85]}
+          />
           <ambientLight intensity={lighting.ambient} />
           <directionalLight
             position={[14, 22, 12]}
@@ -510,6 +539,7 @@ export const HouseScene: React.FC<HouseSceneProps> = ({
                       slots={rDef.slots}
                       hideEmptySlotMarkers
                       highlighted={isHovered}
+                      sceneScope="overview"
                     />
                     {rPlaced.map((item) => {
                       const def = APPLIANCE_MAP[item.applianceId];
@@ -525,6 +555,8 @@ export const HouseScene: React.FC<HouseSceneProps> = ({
                           rotationY={slot.rotationY}
                           selected={false}
                           thermalAuraEnabled={thermalAuraEnabled}
+                          showOutline={false}
+                          interactive={false}
                           onSelect={() => handleRoomClickWithZoom(rInst)}
                         />
                       );
@@ -560,6 +592,7 @@ export const HouseScene: React.FC<HouseSceneProps> = ({
                 occupiedSlotIds={occupiedSlotIds}
                 onEmptySlotClick={onEmptySlotClick}
                 slots={room.slots}
+                sceneScope="room"
               />
 
               {placed.map((item) => {
@@ -576,6 +609,8 @@ export const HouseScene: React.FC<HouseSceneProps> = ({
                     rotationY={slot.rotationY}
                     selected={item.instanceId === selectedInstanceId}
                     thermalAuraEnabled={thermalAuraEnabled}
+                    showOutline={true}
+                    interactive={true}
                     onSelect={() => onSelectInstance(item.instanceId)}
                   />
                 );
