@@ -4,6 +4,7 @@ import { ContactShadows, OrbitControls } from '@react-three/drei';
 import * as THREE from 'three';
 import type {
   ApplianceCostResult,
+  ApplianceState,
   AvatarMood,
   HouseRoomInstance,
   PlacedAppliance,
@@ -36,10 +37,81 @@ interface HouseSceneProps {
   avatarMood: AvatarMood;
   viewMode: '3d' | '2d';
   onSelectInstance: (instanceId: string) => void;
+  onChangeApplianceState: (instanceId: string, state: ApplianceState) => void;
   onEmptySlotClick: (slotId: string) => void;
   onEnterRoom: (roomInstanceId: string) => void;
   onOpenAddRoom: () => void;
   onAutoFallback?: () => void;
+}
+
+function cycleApplianceState(state: ApplianceState): ApplianceState {
+  if (state === 'on') return 'standby';
+  if (state === 'standby') return 'off';
+  return 'on';
+}
+
+const SLOT_BADGE_OVERRIDES: Record<string, [number, number, number]> = {
+  'k-oven': [0, 0.48, 0.42],
+  'k-cooktop': [0, 0.24, 0.05],
+  'k-hood': [0, 0.62, 0.05],
+  'k-dishwasher': [0, 0.42, 0.42],
+  'k-counter-1': [0, 0.45, 0.0],
+  'b-mirror-led': [0, 0.56, 0.05],
+  'b-hairdryer': [0.12, 0.34, 0.08],
+  'b-counter': [-0.12, 0.34, 0.08],
+  'd-pc': [-0.1, 0.68, 0.22],
+  'd-monitor': [0, 0.72, 0.0],
+  'd-desk-lamp': [-0.15, 0.52, 0.05],
+  'd-chargers': [0.1, 0.28, 0.15],
+};
+
+function getApplianceBadgeOffset(slotId: string, meshType: string): [number, number, number] {
+  const override = SLOT_BADGE_OVERRIDES[slotId];
+  if (override) return override;
+
+  switch (meshType) {
+    case 'fridge':
+    case 'vertical-freezer':
+    case 'american-fridge':
+      return [0, 2.02, 0];
+    case 'floor-lamp':
+      return [0, 1.88, 0];
+    case 'water-heater':
+    case 'aerotermia-acs':
+      return [0, 1.38, 0];
+    case 'pellet-stove':
+    case 'cordless-vacuum':
+    case 'stand-fan':
+      return [0, 1.28, 0];
+    case 'washer':
+    case 'dryer':
+    case 'chest-freezer':
+    case 'wine-cooler':
+      return [0, 1.06, 0];
+    case 'tv-led':
+    case 'tv-oled':
+      return [0, 1.1, 0];
+    case 'heater-electric':
+    case 'heater-oil':
+    case 'air-purifier':
+    case 'dehumidifier':
+    case 'towel-rail':
+      return [0, 0.72, 0];
+    case 'ac-split':
+    case 'wallbox-ev':
+    case 'extractor':
+    case 'bath-heater':
+    case 'airfryer':
+    case 'toaster':
+    case 'coffee':
+    case 'coffee-super':
+    case 'kitchen-robot':
+    case 'console':
+    case 'printer':
+      return [0, 0.46, 0];
+    default:
+      return [0, 0.36, 0];
+  }
 }
 
 const SCENE_LIGHTING: Record<
@@ -166,9 +238,10 @@ const CameraRig: React.FC<{
 /** Proyecta coordenadas 3D a píxeles de pantalla sin usar portales `<Html>` de Drei */
 const LabelProjector: React.FC<{
   anchors: Array<{ key: string; pos: [number, number, number] }>;
-  labelElsRef: React.MutableRefObject<Record<string, HTMLButtonElement | null>>;
+  labelElsRef: React.MutableRefObject<Record<string, HTMLElement | null>>;
   enabled: boolean;
-}> = ({ anchors, labelElsRef, enabled }) => {
+  clampTopPx?: number;
+}> = ({ anchors, labelElsRef, enabled, clampTopPx }) => {
   const { camera, size } = useThree();
   const tempVec = useMemo(() => new THREE.Vector3(), []);
 
@@ -188,7 +261,10 @@ const LabelProjector: React.FC<{
       }
 
       const x = (tempVec.x * 0.5 + 0.5) * size.width;
-      const y = (-tempVec.y * 0.5 + 0.5) * size.height;
+      let y = (-tempVec.y * 0.5 + 0.5) * size.height;
+      if (clampTopPx !== undefined && y < clampTopPx) {
+        y = clampTopPx;
+      }
       el.style.opacity = '1';
       el.style.pointerEvents = 'auto';
       el.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) translate(-50%, -50%)`;
@@ -285,6 +361,7 @@ export const HouseScene: React.FC<HouseSceneProps> = ({
   avatarMood,
   viewMode,
   onSelectInstance,
+  onChangeApplianceState,
   onEmptySlotClick,
   onEnterRoom,
   onOpenAddRoom,
@@ -299,7 +376,8 @@ export const HouseScene: React.FC<HouseSceneProps> = ({
   const fallbackCalledRef = useRef(false);
   const controlsRef = useRef<any>(null);
   const cameraGoalRef = useRef<CameraGoal | null>(null);
-  const labelElsRef = useRef<Record<string, HTMLButtonElement | null>>({});
+  const labelElsRef = useRef<Record<string, HTMLElement | null>>({});
+  const applianceLabelElsRef = useRef<Record<string, HTMLElement | null>>({});
 
   useEffect(() => {
     const supported = detectWebGL();
@@ -390,19 +468,38 @@ export const HouseScene: React.FC<HouseSceneProps> = ({
     };
   };
 
+  const roomApplianceAnchors = useMemo(() => {
+    const slotLookup = new Map(room.slots.map((s) => [s.id, s]));
+    const anchors: Array<{ key: string; pos: [number, number, number] }> = [];
+    for (const item of placed) {
+      const slot = slotLookup.get(item.slotId);
+      const def = APPLIANCE_MAP[item.applianceId];
+      if (!slot || !def) continue;
+      const [ox, oy, oz] = getApplianceBadgeOffset(slot.id, def.meshType);
+      anchors.push({
+        key: item.instanceId,
+        pos: [slot.position[0] + ox, slot.position[1] + oy, slot.position[2] + oz],
+      });
+    }
+    return anchors;
+  }, [placed, room.slots]);
+
   const fallbackNode = (
     <Fallback2DSvg
       sceneScope={sceneScope}
       rooms={rooms}
       room={room}
       placed={placed}
+      allPlaced={allPlaced}
       costsByInstance={costsByInstance}
+      allCostsByInstance={allCostsByInstance}
       roomMonthlyTotals={roomMonthlyTotals}
       selectedInstanceId={selectedInstanceId}
       thermalAuraEnabled={thermalAuraEnabled}
       period={period}
       avatarMood={avatarMood}
       onSelectInstance={onSelectInstance}
+      onChangeApplianceState={onChangeApplianceState}
       onEmptySlotClick={onEmptySlotClick}
       onEnterRoom={onEnterRoom}
       onOpenAddRoom={onOpenAddRoom}
@@ -632,6 +729,13 @@ export const HouseScene: React.FC<HouseSceneProps> = ({
                 resolution={256}
                 frames={1}
               />
+
+              <LabelProjector
+                anchors={roomApplianceAnchors}
+                labelElsRef={applianceLabelElsRef}
+                enabled={sceneScope === 'room'}
+                clampTopPx={54}
+              />
             </group>
           )}
 
@@ -708,6 +812,71 @@ export const HouseScene: React.FC<HouseSceneProps> = ({
               <span className="text-sm leading-none">+</span> Añadir estancia
             </button>
           )}
+        </div>
+      )}
+
+      {/* Controles rápidos ON/Stby/OFF proyectados sobre cada aparato en la estancia 3D */}
+      {sceneScope === 'room' && (
+        <div className="pointer-events-none absolute inset-0 overflow-hidden z-[5]">
+          {placed.map((item) => {
+            const def = APPLIANCE_MAP[item.applianceId];
+            if (!def) return null;
+            const isSelected = item.instanceId === selectedInstanceId;
+            const stateBadgeClass =
+              item.state === 'on'
+                ? 'bg-[#10B981] hover:bg-[#059669] text-white'
+                : item.state === 'standby'
+                ? 'bg-[#F59E0B] hover:bg-[#D97706] text-white'
+                : 'bg-[#6B7280] hover:bg-[#4B5563] text-white';
+            const stateLabel =
+              item.state === 'on' ? 'ON' : item.state === 'standby' ? 'Stby' : 'OFF';
+            const stateTitle =
+              item.state === 'on'
+                ? 'Encendido — clic para pasar a Standby'
+                : item.state === 'standby'
+                ? 'Standby — clic para apagar'
+                : 'Apagado — clic para encender';
+
+            return (
+              <div
+                key={item.instanceId}
+                ref={(el) => {
+                  applianceLabelElsRef.current[item.instanceId] = el;
+                }}
+                style={{ opacity: 0, position: 'absolute', left: 0, top: 0 }}
+                className={`flex items-center rounded-full shadow-md border overflow-hidden whitespace-nowrap transition-colors ${
+                  isSelected
+                    ? 'bg-[#ECFDF5] border-[#059669] ring-1 ring-[#10B981]'
+                    : 'bg-white/95 border-[#D1D5DB] hover:border-[#9CA3AF]'
+                }`}
+              >
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onSelectInstance(item.instanceId);
+                  }}
+                  className="px-2 py-0.5 text-[10px] font-bold text-[#1F2937] max-w-[88px] truncate cursor-pointer hover:bg-black/5 transition-colors"
+                  title={`Editar ${def.name}`}
+                >
+                  {def.shortName}
+                </button>
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onChangeApplianceState(item.instanceId, cycleApplianceState(item.state));
+                  }}
+                  title={stateTitle}
+                  aria-label={`${def.name}: ${stateLabel}. Cambiar estado (ON → Standby → OFF)`}
+                  className={`px-1.5 py-0.5 text-[9.5px] font-extrabold tracking-tight flex items-center gap-1 cursor-pointer transition-colors ${stateBadgeClass}`}
+                >
+                  <span className="w-1.5 h-1.5 rounded-full bg-white/90 shrink-0" />
+                  <span>{stateLabel}</span>
+                </button>
+              </div>
+            );
+          })}
         </div>
       )}
     </div>

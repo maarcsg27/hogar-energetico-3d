@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { ArrowLeft, Box, Flame, Map, Plus, X } from 'lucide-react';
+import { ArrowLeft, Box, Flame, List, Plus, X } from 'lucide-react';
 import { APPLIANCE_MAP, getAppliancesByRoom } from '../../data/appliances';
 import { MAX_HOUSE_ROOMS, ROOM_TYPE_LABELS, getRoomById } from '../../data/rooms';
 import { calculateHouseSummary } from '../../lib/energy-engine';
@@ -228,9 +228,13 @@ export const SimulatorApp: React.FC<SimulatorAppProps> = ({
         onShare={handleShare}
       />
 
-      {/* Bloque principal: Casa completa 3D / Estancia 3D / Plano superior 2D + Resultados en vivo */}
+      {/* Bloque principal: Casa completa 3D / Estancia 3D / Lista 2D + Resultados en vivo */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
-        <div className="lg:col-span-8 card-warm overflow-hidden relative min-h-[430px] sm:min-h-[500px] h-[450px] sm:h-[520px] bg-[#D6F0D1]">
+        <div
+          className={`lg:col-span-8 card-warm overflow-hidden relative min-h-[430px] sm:min-h-[500px] h-[450px] sm:h-[520px] ${
+            viewMode === '2d' ? 'bg-[#FAF7F2]' : 'bg-[#D6F0D1]'
+          }`}
+        >
           <HouseScene
             sceneScope={sceneScope}
             rooms={rooms}
@@ -250,6 +254,9 @@ export const SimulatorApp: React.FC<SimulatorAppProps> = ({
               setSlotPickerId(null);
               selectInstance(id);
             }}
+            onChangeApplianceState={(instanceId, state) =>
+              updateAppliance(instanceId, { state })
+            }
             onEmptySlotClick={(slotId) => setSlotPickerId(slotId)}
             onEnterRoom={(id) => {
               setSlotPickerId(null);
@@ -294,8 +301,8 @@ export const SimulatorApp: React.FC<SimulatorAppProps> = ({
               >
                 {viewMode === '3d' ? (
                   <>
-                    <Map className="w-3.5 h-3.5 text-[#3B82F6]" />
-                    Plano superior 2D
+                    <List className="w-3.5 h-3.5 text-[#3B82F6]" />
+                    Lista 2D
                   </>
                 ) : (
                   <>
@@ -328,18 +335,20 @@ export const SimulatorApp: React.FC<SimulatorAppProps> = ({
             )}
           </div>
 
-          {/* Bocadillo del avatar (solo dentro de estancia o con aviso en overview) */}
-          <div className="absolute bottom-3 left-3 right-3 flex justify-start pointer-events-none z-10">
-            {sceneScope === 'overview' ? (
-              <div className="pointer-events-auto bg-white/92 backdrop-blur-sm border border-[#E7E1D8] rounded-2xl shadow-md px-3.5 py-2 text-xs font-medium text-[#1F2937] max-w-md">
-                🏠 Estás viendo tu <strong>casa completa ({rooms.length} estancias)</strong>. Pulsa
-                cualquier habitación para hacer zoom o clica el cubo <strong>+</strong> para añadir
-                otro baño, dormitorio o salón.
-              </div>
-            ) : (
-              <AvatarBubble reaction={avatarReaction} onAction={applyAvatarAction} />
-            )}
-          </div>
+          {/* Bocadillo del avatar (solo en vista 3D para no tapar la lista 2D) */}
+          {viewMode === '3d' && (
+            <div className="absolute bottom-3 left-3 right-3 flex justify-start pointer-events-none z-10">
+              {sceneScope === 'overview' ? (
+                <div className="pointer-events-auto bg-white/92 backdrop-blur-sm border border-[#E7E1D8] rounded-2xl shadow-md px-3.5 py-2 text-xs font-medium text-[#1F2937] max-w-md">
+                  🏠 Estás viendo tu <strong>casa completa ({rooms.length} estancias)</strong>. Pulsa
+                  cualquier habitación para hacer zoom o clica el cubo <strong>+</strong> para añadir
+                  otro baño, dormitorio o salón.
+                </div>
+              ) : (
+                <AvatarBubble reaction={avatarReaction} onAction={applyAvatarAction} />
+              )}
+            </div>
+          )}
 
           {/* Mini-selector para añadir aparato en slot vacío */}
           {sceneScope === 'room' && slotPickerDef && slotPickerOptions.length > 0 && (
