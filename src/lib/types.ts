@@ -103,7 +103,10 @@ export interface PlacedAppliance {
   /** Identificador de instancia de estancia para soportar varias habitaciones del mismo tipo */
   roomInstanceId?: string;
   applianceId: string;
+  /** Estado en directo (simulación instantánea de potencia e ICP) */
   state: ApplianceState;
+  /** Estado habitual en la rutina para el simulador de gasto (diario/semanal/mensual/anual) */
+  billState?: ApplianceState;
   energyClass: EnergyClass;
   hoursPerDay: number;
   daysPerWeek: number;
@@ -138,6 +141,7 @@ export interface ApplianceCostResult {
   standbyKwhDay: number;
   totalKwhDay: number;
   costDayEur: number;
+  costWeekEur: number;
   costMonthEur: number;
   costYearEur: number;
   effectiveWatts: number;
@@ -158,8 +162,10 @@ export interface HouseSavingTip {
 export interface HouseSummary {
   byInstance: Record<string, ApplianceCostResult>;
   totalKwhDay: number;
+  totalKwhWeek: number;
   totalKwhMonth: number;
   totalCostDayEur: number;
+  totalCostWeekEur: number;
   totalCostMonthEur: number;
   totalCostYearEur: number;
   standbyCostMonthEur: number;
@@ -168,6 +174,32 @@ export interface HouseSummary {
   efficiencyScore: number;
   efficiencyLetter: EnergyClass;
   topTips: HouseSavingTip[];
+}
+
+export interface LiveDevicePower {
+  instanceId: string;
+  applianceId: string;
+  state: ApplianceState;
+  liveWatts: number;
+  costPerHourEur: number;
+}
+
+export interface LivePowerSummary {
+  byInstance: Record<string, LiveDevicePower>;
+  activeWatts: number;
+  standbyWatts: number;
+  totalWatts: number;
+  totalKw: number;
+  contractedPowerKw: number;
+  marginKw: number;
+  utilizationPct: number;
+  icpStatus: 'ok' | 'near' | 'exceeded';
+  icpExceeded: boolean;
+  costPerHourEur: number;
+  onCount: number;
+  standbyCount: number;
+  offCount: number;
+  topConsumers: LiveDevicePower[];
 }
 
 export interface UpgradePaybackResult {

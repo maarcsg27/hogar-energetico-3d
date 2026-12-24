@@ -9,7 +9,7 @@ import type {
 } from '../../lib/types';
 import { APPLIANCE_MAP } from '../../data/appliances';
 import { MAX_HOUSE_ROOMS } from '../../data/rooms';
-import { formatEur, formatHours } from '../../lib/format';
+import { formatKw, formatWatts } from '../../lib/format';
 import type { PeriodPreview, SceneScope } from '../../store/houseStore';
 
 interface Fallback2DSvgProps {
@@ -21,6 +21,8 @@ interface Fallback2DSvgProps {
   costsByInstance: Record<string, ApplianceCostResult>;
   allCostsByInstance: Record<string, ApplianceCostResult>;
   roomMonthlyTotals: Record<string, number>;
+  roomLiveWatts: Record<string, number>;
+  liveWattsByInstance: Record<string, number>;
   selectedInstanceId: string | null;
   thermalAuraEnabled: boolean;
   period: PeriodPreview;
@@ -96,9 +98,15 @@ const StateSegmentedToggle: React.FC<{
   );
 };
 
+function formatLiveDraw(watts: number): string {
+  if (watts >= 1000) return formatKw(watts / 1000);
+  return formatWatts(watts);
+}
+
 interface ApplianceRowCardProps {
   item: PlacedAppliance;
-  cost: ApplianceCostResult | undefined;
+  liveWatts: number;
+  auraLevel: 'low' | 'medium' | 'high' | 'vampire';
   isSelected: boolean;
   thermalAuraEnabled: boolean;
   onCardClick: () => void;
@@ -107,7 +115,8 @@ interface ApplianceRowCardProps {
 
 const ApplianceRowCard: React.FC<ApplianceRowCardProps> = ({
   item,
-  cost,
+  liveWatts,
+  auraLevel,
   isSelected,
   thermalAuraEnabled,
   onCardClick,
@@ -117,11 +126,12 @@ const ApplianceRowCard: React.FC<ApplianceRowCardProps> = ({
   if (!def) return null;
 
   const isOff = item.state === 'off';
+  const isStandby = item.state === 'standby';
   const dotColor = thermalAuraEnabled
-    ? AURA_COLORS[cost?.auraLevel ?? 'low']
+    ? AURA_COLORS[auraLevel]
     : item.state === 'on'
     ? '#10B981'
-    : item.state === 'standby'
+    : isStandby
     ? '#F59E0B'
     : '#9CA3AF';
 
@@ -144,10 +154,14 @@ const ApplianceRowCard: React.FC<ApplianceRowCardProps> = ({
             {def.name}
           </p>
           <p className="text-[11px] text-[#6B7280] tabular-nums truncate">
-            Clase {item.energyClass} · {formatHours(item.hoursPerDay)}/día ·{' '}
-            <strong className={isOff ? 'text-[#6B7280]' : 'text-[#059669]'}>
-              {formatEur(cost?.costMonthEur ?? 0)}/mes
-            </strong>
+            Clase {item.energyClass} ·{' '}
+            {isOff ? (
+              <span>0 W apagado</span>
+            ) : isStandby ? (
+              <strong className="text-[#B45309]">{formatWatts(liveWatts)} standby</strong>
+            ) : (
+              <strong className="text-[#059669]">{formatLiveDraw(liveWatts)} ahora</strong>
+            )}
           </p>
         </div>
       </div>
@@ -181,7 +195,8 @@ export const Fallback2DSvg: React.FC<Fallback2DSvgProps> = ({
   allPlaced,
   costsByInstance,
   allCostsByInstance,
-  roomMonthlyTotals,
+  roomLiveWatts,
+  liveWattsByInstance,
   selectedInstanceId,
   thermalAuraEnabled,
   onSelectInstance,
@@ -192,27 +207,28 @@ export const Fallback2DSvg: React.FC<Fallback2DSvgProps> = ({
 }) => {
   if (sceneScope === 'overview') {
     const counts = countStates(allPlaced);
+    const totalLiveWatts = Object.values(roomLiveWatts).reduce((acc, w) => acc + w, 0);
 
     return (
       <div className="w-full h-full flex flex-col pt-14 pb-3 px-3 sm:px-4 bg-[#FAF7F2] overflow-hidden">
         <div className="pb-2.5 mb-2 border-b border-[#E7E1D8] flex flex-wrap items-center justify-between gap-2 shrink-0">
           <div>
             <p className="text-xs font-extrabold text-[#1F2937]">
-              Casa completa · {allPlaced.length} aparatos en {rooms.length} estancias
+              Simulador en directo · {formatLiveDraw(totalLiveWatts)} ahora
             </p>
             <p className="text-[11px] text-[#6B7280] tabular-nums">
-              {counts.on} encendidos · {counts.standby} standby · {counts.off} apagados
+              {counts.on} encendidos · {counts.standby} standby · {counts.off} apagados ({rooms.length} estancias)
             </p>
           </div>
           <span className="text-[10.5px] font-semibold text-[#6B7280]">
-            Pulsa ON / Standby / OFF para simular
+            Enciende o apaga para probar tu potencia (ICP)
           </span>
         </div>
 
         <div className="flex-1 overflow-y-auto flex flex-col gap-3.5 pr-0.5 scrollbar-thin">
           {rooms.map((rInst) => {
             const roomItems = allPlaced.filter((p) => p.roomInstanceId === rInst.id);
-            const roomTotal = roomMonthlyTotals[rInst.id] ?? 0;
+            const liveW = roomLiveWatts[rInst.id] ?? 0;
             const dotColor = ROOM_DOT_COLORS[rInst.roomType] ?? '#6B7280';
 
             return (
@@ -226,8 +242,16 @@ export const Fallback2DSvg: React.FC<Fallback2DSvgProps> = ({
                     <h3 className="text-xs font-extrabold text-[#1F2937] truncate">
                       {rInst.name}
                     </h3>
-                    <span className="text-[11px] font-bold text-[#059669] tabular-nums shrink-0">
-                      {formatEur(roomTotal)}/mes
+                    <span
+                      className={`text-[11px] font-bold tabular-nums shrink-0 ${
+                        liveW === 0
+                          ? 'text-[#9CA3AF]'
+                          : liveW >= 2500
+                          ? 'text-[#E11D48]'
+                          : 'text-[#059669]'
+                      }`}
+                    >
+                      {formatLiveDraw(liveW)} ahora
                     </span>
                   </div>
                   <button
@@ -249,7 +273,8 @@ export const Fallback2DSvg: React.FC<Fallback2DSvgProps> = ({
                       <ApplianceRowCard
                         key={item.instanceId}
                         item={item}
-                        cost={allCostsByInstance[item.instanceId]}
+                        liveWatts={liveWattsByInstance[item.instanceId] ?? 0}
+                        auraLevel={allCostsByInstance[item.instanceId]?.auraLevel ?? 'low'}
                         isSelected={false}
                         thermalAuraEnabled={thermalAuraEnabled}
                         onCardClick={() => onEnterRoom(rInst.id)}
@@ -281,13 +306,17 @@ export const Fallback2DSvg: React.FC<Fallback2DSvgProps> = ({
   const occupiedSlotIds = new Set(placed.map((p) => p.slotId));
   const freeSlot = room.slots.find((s) => !occupiedSlotIds.has(s.id));
   const counts = countStates(placed);
+  const roomTotalLiveW = placed.reduce(
+    (acc, item) => acc + (liveWattsByInstance[item.instanceId] ?? 0),
+    0
+  );
 
   return (
     <div className="w-full h-full flex flex-col pt-14 pb-3 px-3 sm:px-4 bg-[#FAF7F2] overflow-hidden">
       <div className="pb-2.5 mb-2 border-b border-[#E7E1D8] flex flex-wrap items-center justify-between gap-2 shrink-0">
         <div>
           <p className="text-xs font-extrabold text-[#1F2937]">
-            {room.name} · {placed.length} aparatos
+            {room.name} en directo · {formatLiveDraw(roomTotalLiveW)} ahora
           </p>
           <p className="text-[11px] text-[#6B7280] tabular-nums">
             {counts.on} encendidos · {counts.standby} standby · {counts.off} apagados
@@ -325,7 +354,8 @@ export const Fallback2DSvg: React.FC<Fallback2DSvgProps> = ({
             <ApplianceRowCard
               key={item.instanceId}
               item={item}
-              cost={costsByInstance[item.instanceId]}
+              liveWatts={liveWattsByInstance[item.instanceId] ?? 0}
+              auraLevel={costsByInstance[item.instanceId]?.auraLevel ?? 'low'}
               isSelected={item.instanceId === selectedInstanceId}
               thermalAuraEnabled={thermalAuraEnabled}
               onCardClick={() => onSelectInstance(item.instanceId)}

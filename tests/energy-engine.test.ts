@@ -3,10 +3,13 @@ import {
   TAX_MULTIPLIER,
   calculateApplianceCost,
   calculateHouseSummary,
+  calculateLivePower,
   calculateUpgradePayback,
   getEffectivePricePerKwh,
+  toBillPlacedList,
 } from '../src/lib/energy-engine';
 import { APPLIANCE_MAP } from '../src/data/appliances';
+import { DEFAULT_HOUSE_ROOMS, buildDefaultPlacedForRoom } from '../src/data/rooms';
 import type { PlacedAppliance, TariffConfig } from '../src/lib/types';
 
 const baseTariff: TariffConfig = {
@@ -162,5 +165,60 @@ describe('energy-engine', () => {
     expect(payback!.monthlySavingEur).toBeCloseTo(25, 6);
     expect(payback!.months).toBeCloseTo(20, 6);
     expect(payback!.saving10YearsEur).toBeCloseTo(25 * 120 - 500, 6);
+  });
+
+  it('computes weekly energy and cost totals equal to 7x daily totals', () => {
+    const def = APPLIANCE_MAP['horno-elec'];
+    const appRes = calculateApplianceCost(makePlaced({ state: 'on' }), def, baseTariff);
+    expect(appRes.costWeekEur).toBeCloseTo(appRes.costDayEur * 7, 6);
+
+    const summary = calculateHouseSummary([makePlaced({ state: 'on' })], APPLIANCE_MAP, baseTariff);
+    expect(summary.totalKwhWeek).toBeCloseTo(summary.totalKwhDay * 7, 6);
+    expect(summary.totalCostWeekEur).toBeCloseTo(summary.totalCostDayEur * 7, 6);
+  });
+
+  it('calculates live instantaneous power including standby watts and ICP status', () => {
+    const placed: PlacedAppliance[] = [
+      makePlaced({ instanceId: 'a', applianceId: 'horno-elec', state: 'on', energyClass: 'D' }), // 2400 W
+      makePlaced({ instanceId: 'b', applianceId: 'consola', state: 'standby' }), // 10 W
+      makePlaced({ instanceId: 'c', applianceId: 'lavavajillas', state: 'off' }), // 0 W
+    ];
+
+    const okLive = calculateLivePower(placed, APPLIANCE_MAP, { ...baseTariff, contractedPowerKw: 4.6 }, 'llano');
+    expect(okLive.activeWatts).toBeCloseTo(2400, 2);
+    expect(okLive.standbyWatts).toBeCloseTo(10, 2);
+    expect(okLive.totalWatts).toBeCloseTo(2410, 2);
+    expect(okLive.totalKw).toBeCloseTo(2.41, 4);
+    expect(okLive.marginKw).toBeCloseTo(2.19, 4);
+    expect(okLive.icpStatus).toBe('ok');
+    expect(okLive.icpExceeded).toBe(false);
+    expect(okLive.costPerHourEur).toBeCloseTo(2.41 * 0.16, 4);
+    expect(okLive.onCount).toBe(1);
+    expect(okLive.standbyCount).toBe(1);
+    expect(okLive.offCount).toBe(1);
+    expect(okLive.topConsumers[0].instanceId).toBe('a');
+
+    const nearLive = calculateLivePower(placed, APPLIANCE_MAP, { ...baseTariff, contractedPowerKw: 2.7 }, 'llano');
+    expect(nearLive.icpStatus).toBe('near');
+    expect(nearLive.icpExceeded).toBe(false);
+
+    const exceededLive = calculateLivePower(placed, APPLIANCE_MAP, { ...baseTariff, contractedPowerKw: 2.0 }, 'llano');
+    expect(exceededLive.icpStatus).toBe('exceeded');
+    expect(exceededLive.icpExceeded).toBe(true);
+    expect(exceededLive.marginKw).toBeLessThan(0);
+  });
+
+  it('keeps default full-house live snapshot realistic (< 4.6 kW) while billState stays independent', () => {
+    const defaultHouse = DEFAULT_HOUSE_ROOMS.flatMap((r) =>
+      buildDefaultPlacedForRoom(r.roomType, r.id)
+    );
+    const live = calculateLivePower(defaultHouse, APPLIANCE_MAP, baseTariff, 'llano');
+    expect(live.totalKw).toBeGreaterThan(1.0);
+    expect(live.totalKw).toBeLessThan(4.6);
+    expect(live.icpStatus).toBe('ok');
+
+    const billPlaced = toBillPlacedList(defaultHouse);
+    const billSummary = calculateHouseSummary(billPlaced, APPLIANCE_MAP, baseTariff);
+    expect(billSummary.totalCostMonthEur).toBeGreaterThan(100);
   });
 });

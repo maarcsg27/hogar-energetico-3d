@@ -1,4 +1,11 @@
-import type { HouseRoomInstance, IndoorRoomType, PlacedAppliance, RoomDef, RoomId } from '../lib/types';
+import type {
+  ApplianceState,
+  HouseRoomInstance,
+  IndoorRoomType,
+  PlacedAppliance,
+  RoomDef,
+  RoomId,
+} from '../lib/types';
 import { APPLIANCE_MAP } from './appliances';
 
 export const ROOMS: RoomDef[] = [
@@ -507,6 +514,69 @@ export function getNextFreeGridCell(
   return null;
 }
 
+/**
+ * Escena típica realista de tarde en una vivienda española (~2,5 kW simultáneos)
+ * para el simulador de potencia EN DIRECTO (no todos los aparatos a la vez).
+ */
+export const DEFAULT_LIVE_STATES_BY_SLOT: Record<string, ApplianceState> = {
+  // Cocina
+  'k-fridge': 'on',
+  'k-cooktop': 'on',
+  'k-counter-1': 'standby',
+  'k-counter-2': 'standby',
+  'k-counter-3': 'standby',
+  'k-oven': 'off',
+  'k-hood': 'off',
+  'k-dishwasher': 'off',
+  // Salón
+  'l-tv': 'on',
+  'l-router': 'on',
+  'l-lamp': 'on',
+  'l-console': 'standby',
+  'l-ac': 'off',
+  'l-heater': 'off',
+  'l-ceiling-fan': 'off',
+  // Baño
+  'b-mirror-led': 'on',
+  'b-counter': 'standby',
+  'b-water-heater': 'off',
+  'b-towel-rail': 'off',
+  'b-hairdryer': 'off',
+  'b-extractor': 'off',
+  'b-heater': 'off',
+  // Dormitorio / Despacho
+  'd-pc': 'on',
+  'd-monitor': 'on',
+  'd-desk-lamp': 'on',
+  'd-chargers': 'standby',
+  'd-ac': 'off',
+  'd-heater': 'off',
+  'd-blanket': 'off',
+  // Lavadero / Garaje
+  'g-freezer': 'on',
+  'g-vacuum': 'standby',
+  'g-washer': 'off',
+  'g-dryer': 'off',
+  'g-iron': 'off',
+  'g-dehumidifier': 'off',
+  'g-wallbox': 'off',
+};
+
+export const ESSENTIAL_24H_APPLIANCE_IDS = new Set([
+  'frigo-combi',
+  'frigo-americano',
+  'congelador-vertical',
+  'arcon-congelador',
+  'router-deco',
+]);
+
+export function getDefaultLiveState(
+  slotId: string,
+  fallback: ApplianceState = 'off'
+): ApplianceState {
+  return DEFAULT_LIVE_STATES_BY_SLOT[slotId] ?? fallback;
+}
+
 export function buildDefaultPlacedForRoom(
   roomId: RoomId,
   roomInstanceId?: string
@@ -519,6 +589,7 @@ export function buildDefaultPlacedForRoom(
     if (!slot.defaultApplianceId) continue;
     const def = APPLIANCE_MAP[slot.defaultApplianceId];
     if (!def) continue;
+    const routineState = slot.defaultState ?? 'on';
     result.push({
       instanceId: roomInstanceId
         ? `${roomInstanceId}-${slot.id}-${def.id}`
@@ -527,7 +598,8 @@ export function buildDefaultPlacedForRoom(
       roomId: room.id,
       roomInstanceId,
       applianceId: def.id,
-      state: slot.defaultState ?? 'on',
+      state: getDefaultLiveState(slot.id, 'off'),
+      billState: routineState,
       energyClass: def.defaultEnergyClass,
       hoursPerDay: def.defaultHoursPerDay,
       daysPerWeek: def.defaultDaysPerWeek,

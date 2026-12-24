@@ -4,6 +4,8 @@ import type {
   EnergyClass,
   HouseSavingTip,
   HouseSummary,
+  LiveDevicePower,
+  LivePowerSummary,
   PlacedAppliance,
   TariffConfig,
   TariffPeriod,
@@ -157,6 +159,7 @@ export function calculateApplianceCost(
   const taxMult = tariff.includeTaxes ? TAX_MULTIPLIER : 1;
 
   const costDayEur = totalKwhDay * effectivePricePerKwh * taxMult;
+  const costWeekEur = costDayEur * 7;
   const costMonthEur = costDayEur * 30;
   const costYearEur = costDayEur * 365;
 
@@ -167,11 +170,106 @@ export function calculateApplianceCost(
     standbyKwhDay,
     totalKwhDay,
     costDayEur,
+    costWeekEur,
     costMonthEur,
     costYearEur,
     effectiveWatts,
     effectivePricePerKwh,
     auraLevel: getAuraLevel(costMonthEur),
+  };
+}
+
+export function toBillPlacedList(placedList: PlacedAppliance[]): PlacedAppliance[] {
+  return placedList.map((p) =>
+    p.billState !== undefined && p.billState !== p.state
+      ? { ...p, state: p.billState }
+      : p
+  );
+}
+
+export function calculateLivePower(
+  placedList: PlacedAppliance[],
+  applianceMap: Record<string, ApplianceDef>,
+  tariff: TariffConfig,
+  activePeriod: TariffPeriod = 'llano'
+): LivePowerSummary {
+  const byInstance: Record<string, LiveDevicePower> = {};
+  const taxMult = tariff.includeTaxes ? TAX_MULTIPLIER : 1;
+  const priceWithTax = getEffectivePricePerKwh(tariff, activePeriod) * taxMult;
+
+  let activeWatts = 0;
+  let standbyWatts = 0;
+  let onCount = 0;
+  let standbyCount = 0;
+  let offCount = 0;
+
+  for (const placed of placedList) {
+    const def = applianceMap[placed.applianceId];
+    if (!def) continue;
+
+    let liveWatts = 0;
+    if (placed.state === 'on') {
+      const baseWatts =
+        typeof placed.customWatts === 'number' && placed.customWatts > 0
+          ? placed.customWatts
+          : def.watts;
+      const classFactor = ENERGY_CLASS_FACTOR[placed.energyClass] ?? 1;
+      const ecoFactor = placed.ecoMode ? clamp(1 - def.ecoSavingsPct, 0.05, 1) : 1;
+      const effectiveWatts = baseWatts * classFactor * ecoFactor;
+      const liveFactor = def.category === 'refrigeracion' ? def.dutyCycle : 1;
+      liveWatts = effectiveWatts * liveFactor;
+      activeWatts += liveWatts;
+      onCount += 1;
+    } else if (placed.state === 'standby') {
+      liveWatts = Math.max(0, def.standbyWatts);
+      standbyWatts += liveWatts;
+      standbyCount += 1;
+    } else {
+      offCount += 1;
+    }
+
+    byInstance[placed.instanceId] = {
+      instanceId: placed.instanceId,
+      applianceId: placed.applianceId,
+      state: placed.state,
+      liveWatts,
+      costPerHourEur: (liveWatts / 1000) * priceWithTax,
+    };
+  }
+
+  const totalWatts = activeWatts + standbyWatts;
+  const totalKw = totalWatts / 1000;
+  const contractedPowerKw = Math.max(0.5, tariff.contractedPowerKw);
+  const marginKw = tariff.contractedPowerKw - totalKw;
+  const utilizationPct = (totalKw / contractedPowerKw) * 100;
+  const icpExceeded = totalKw > tariff.contractedPowerKw;
+  const icpStatus: 'ok' | 'near' | 'exceeded' = icpExceeded
+    ? 'exceeded'
+    : utilizationPct >= 85
+    ? 'near'
+    : 'ok';
+  const costPerHourEur = totalKw * priceWithTax;
+
+  const topConsumers = Object.values(byInstance)
+    .filter((entry) => entry.liveWatts > 0)
+    .sort((a, b) => b.liveWatts - a.liveWatts);
+
+  return {
+    byInstance,
+    activeWatts,
+    standbyWatts,
+    totalWatts,
+    totalKw,
+    contractedPowerKw: tariff.contractedPowerKw,
+    marginKw,
+    utilizationPct,
+    icpStatus,
+    icpExceeded,
+    costPerHourEur,
+    onCount,
+    standbyCount,
+    offCount,
+    topConsumers,
   };
 }
 
@@ -383,8 +481,10 @@ export function calculateHouseSummary(
   return {
     byInstance,
     totalKwhDay,
+    totalKwhWeek: totalKwhDay * 7,
     totalKwhMonth: totalKwhDay * 30,
     totalCostDayEur,
+    totalCostWeekEur: totalCostDayEur * 7,
     totalCostMonthEur: totalCostDayEur * 30,
     totalCostYearEur: totalCostDayEur * 365,
     standbyCostMonthEur,

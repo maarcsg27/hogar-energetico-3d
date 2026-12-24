@@ -2,13 +2,14 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, Box, Flame, List, Plus, X } from 'lucide-react';
 import { APPLIANCE_MAP, getAppliancesByRoom } from '../../data/appliances';
 import { MAX_HOUSE_ROOMS, ROOM_TYPE_LABELS, getRoomById } from '../../data/rooms';
-import { calculateHouseSummary } from '../../lib/energy-engine';
+import { calculateHouseSummary, calculateLivePower, toBillPlacedList } from '../../lib/energy-engine';
 import { evaluateAvatarReaction } from '../../lib/avatar-rules';
 import { buildShareUrl, decodeShareState } from '../../lib/share-url';
 import type { IndoorRoomType } from '../../lib/types';
 import { type ActiveRoom, type SceneScope, useHouseStore } from '../../store/houseStore';
 import { HouseScene } from '../scene3d/HouseScene';
 import { TariffBar } from './TariffBar';
+import { LivePowerPanel } from './LivePowerPanel';
 import { ResultsPanel } from './ResultsPanel';
 import { AvatarBubble } from './AvatarBubble';
 import { CatalogBar } from './CatalogBar';
@@ -65,6 +66,7 @@ export const SimulatorApp: React.FC<SimulatorAppProps> = ({
     toggleThermalAura,
     setViewMode,
     turnOffAllStandby,
+    applyLivePreset,
     applyAvatarAction,
     applySavingTip,
     resetCurrentRoom,
@@ -74,6 +76,9 @@ export const SimulatorApp: React.FC<SimulatorAppProps> = ({
   const [addRoomModalOpen, setAddRoomModalOpen] = useState(false);
   const [newRoomType, setNewRoomType] = useState<IndoorRoomType>('bano');
   const [newRoomName, setNewRoomName] = useState('');
+  const [billScope, setBillScope] = useState<'house' | 'room'>(
+    initialScope === 'overview' ? 'house' : 'room'
+  );
 
   const handleAutoFallback = useCallback(() => setViewMode('2d'), [setViewMode]);
 
@@ -134,50 +139,109 @@ export const SimulatorApp: React.FC<SimulatorAppProps> = ({
     [placedAppliances, activeRoomInstance?.id]
   );
 
-  // Resumen de toda la casa completa
-  const houseSummary = useMemo(
-    () => calculateHouseSummary(placedAppliances, APPLIANCE_MAP, tariff),
-    [placedAppliances, tariff]
+  // APARTADO 1: Potencia instantánea EN DIRECTO (usa item.state)
+  const houseLiveSummary = useMemo(
+    () => calculateLivePower(placedAppliances, APPLIANCE_MAP, tariff, activePeriodPreview),
+    [placedAppliances, tariff, activePeriodPreview]
   );
 
-  // Resumen de la estancia actual
-  const roomSummary = useMemo(
-    () => calculateHouseSummary(placedInRoom, APPLIANCE_MAP, tariff),
-    [placedInRoom, tariff]
+  const roomLiveSummary = useMemo(
+    () => calculateLivePower(placedInRoom, APPLIANCE_MAP, tariff, activePeriodPreview),
+    [placedInRoom, tariff, activePeriodPreview]
   );
 
-  // Totales mensuales por instancia de estancia
+  const displayedLiveSummary = sceneScope === 'overview' ? houseLiveSummary : roomLiveSummary;
+
+  const { roomLiveWatts, roomLiveOnCounts, liveWattsByInstance } = useMemo(() => {
+    const wattsByRoom: Record<string, number> = {};
+    const onCountsByRoom: Record<string, number> = {};
+    const wattsByInst: Record<string, number> = {};
+    for (const r of rooms) {
+      wattsByRoom[r.id] = 0;
+      onCountsByRoom[r.id] = 0;
+    }
+    for (const item of placedAppliances) {
+      const liveEntry = houseLiveSummary.byInstance[item.instanceId];
+      const w = liveEntry?.liveWatts ?? 0;
+      wattsByInst[item.instanceId] = w;
+      if (item.roomInstanceId) {
+        wattsByRoom[item.roomInstanceId] = (wattsByRoom[item.roomInstanceId] ?? 0) + w;
+        if (item.state === 'on') {
+          onCountsByRoom[item.roomInstanceId] = (onCountsByRoom[item.roomInstanceId] ?? 0) + 1;
+        }
+      }
+    }
+    return {
+      roomLiveWatts: wattsByRoom,
+      roomLiveOnCounts: onCountsByRoom,
+      liveWattsByInstance: wattsByInst,
+    };
+  }, [rooms, placedAppliances, houseLiveSummary.byInstance]);
+
+  // APARTADO 2: Gasto energético real habitual (usa item.billState ?? item.state)
+  const billPlacedAll = useMemo(() => toBillPlacedList(placedAppliances), [placedAppliances]);
+  const billPlacedInRoom = useMemo(() => toBillPlacedList(placedInRoom), [placedInRoom]);
+
+  const houseBillSummary = useMemo(
+    () => calculateHouseSummary(billPlacedAll, APPLIANCE_MAP, tariff),
+    [billPlacedAll, tariff]
+  );
+
+  const roomBillSummary = useMemo(
+    () => calculateHouseSummary(billPlacedInRoom, APPLIANCE_MAP, tariff),
+    [billPlacedInRoom, tariff]
+  );
+
+  // Totales mensuales de factura por instancia de estancia
   const roomMonthlyTotals = useMemo(() => {
     const totals: Record<string, number> = {};
     for (const r of rooms) totals[r.id] = 0;
     for (const item of placedAppliances) {
       const ri = item.roomInstanceId;
       if (!ri) continue;
-      totals[ri] = (totals[ri] ?? 0) + (houseSummary.byInstance[item.instanceId]?.costMonthEur ?? 0);
+      totals[ri] =
+        (totals[ri] ?? 0) + (houseBillSummary.byInstance[item.instanceId]?.costMonthEur ?? 0);
     }
     return totals;
-  }, [rooms, placedAppliances, houseSummary.byInstance]);
+  }, [rooms, placedAppliances, houseBillSummary.byInstance]);
 
-  const displayedSummary = sceneScope === 'overview' ? houseSummary : roomSummary;
+  const displayedBillSummary = billScope === 'house' ? houseBillSummary : roomBillSummary;
 
   const avatarReaction = useMemo(
     () =>
       evaluateAvatarReaction({
-        placed: sceneScope === 'overview' ? placedAppliances : placedInRoom,
+        placed: sceneScope === 'overview' ? billPlacedAll : billPlacedInRoom,
         selectedInstanceId: sceneScope === 'overview' ? null : selectedInstanceId,
         applianceMap: APPLIANCE_MAP,
-        summary: displayedSummary,
+        summary: {
+          ...(sceneScope === 'overview' ? houseBillSummary : roomBillSummary),
+          peakSimultaneousKw: displayedLiveSummary.totalKw,
+          icpWarning: displayedLiveSummary.icpExceeded,
+        },
         tariff,
         recentEvent,
       }),
-    [sceneScope, placedAppliances, placedInRoom, selectedInstanceId, displayedSummary, tariff, recentEvent]
+    [
+      sceneScope,
+      billPlacedAll,
+      billPlacedInRoom,
+      selectedInstanceId,
+      houseBillSummary,
+      roomBillSummary,
+      displayedLiveSummary.totalKw,
+      displayedLiveSummary.icpExceeded,
+      tariff,
+      recentEvent,
+    ]
   );
 
   const selectedPlaced = selectedInstanceId
     ? placedInRoom.find((p) => p.instanceId === selectedInstanceId) ?? null
     : null;
   const selectedDef = selectedPlaced ? APPLIANCE_MAP[selectedPlaced.applianceId] ?? null : null;
-  const selectedCost = selectedPlaced ? roomSummary.byInstance[selectedPlaced.instanceId] ?? null : null;
+  const selectedCost = selectedPlaced
+    ? roomBillSummary.byInstance[selectedPlaced.instanceId] ?? null
+    : null;
   const alternativeDef = selectedDef?.efficientAlternativeId
     ? APPLIANCE_MAP[selectedDef.efficientAlternativeId] ?? null
     : null;
@@ -228,43 +292,69 @@ export const SimulatorApp: React.FC<SimulatorAppProps> = ({
         onShare={handleShare}
       />
 
-      {/* Bloque principal: Casa completa 3D / Estancia 3D / Lista 2D + Resultados en vivo */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
-        <div
-          className={`lg:col-span-8 card-warm overflow-hidden relative min-h-[430px] sm:min-h-[500px] h-[450px] sm:h-[520px] ${
-            viewMode === '2d' ? 'bg-[#FAF7F2]' : 'bg-[#D6F0D1]'
-          }`}
-        >
-          <HouseScene
-            sceneScope={sceneScope}
-            rooms={rooms}
-            activeRoomInstance={activeRoomInstance}
-            room={currentRoom}
-            placed={placedInRoom}
-            allPlaced={placedAppliances}
-            costsByInstance={roomSummary.byInstance}
-            allCostsByInstance={houseSummary.byInstance}
-            roomMonthlyTotals={roomMonthlyTotals}
-            selectedInstanceId={selectedInstanceId}
-            thermalAuraEnabled={thermalAuraEnabled}
-            period={activePeriodPreview}
-            avatarMood={avatarReaction.mood}
-            viewMode={viewMode}
-            onSelectInstance={(id) => {
-              setSlotPickerId(null);
-              selectInstance(id);
-            }}
-            onChangeApplianceState={(instanceId, state) =>
-              updateAppliance(instanceId, { state })
-            }
-            onEmptySlotClick={(slotId) => setSlotPickerId(slotId)}
-            onEnterRoom={(id) => {
-              setSlotPickerId(null);
-              enterRoom(id);
-            }}
-            onOpenAddRoom={openAddRoomDialog}
-            onAutoFallback={handleAutoFallback}
-          />
+      {/* APARTADO 1: Simulación EN DIRECTO (3D / Lista 2D + Potencia instantánea / ICP) */}
+      <section className="flex flex-col gap-3">
+        <div className="flex flex-wrap items-end justify-between gap-2 px-0.5">
+          <div>
+            <span className="inline-block text-[10.5px] font-extrabold uppercase tracking-wider text-[#047857] bg-[#ECFDF5] border border-[#10B981]/30 px-2.5 py-0.5 rounded-full">
+              Apartado 1 · Simulación en directo
+            </span>
+            <h2 className="text-lg sm:text-xl font-extrabold text-[#1F2937] mt-1">
+              Consumo en directo y límite de potencia (ICP)
+            </h2>
+            <p className="text-xs sm:text-sm text-[#6B7280] mt-0.5 max-w-3xl">
+              Enciende, pon en standby o apaga aparatos <strong>a la vez</strong> en el visor 3D o
+              en la Lista 2D para comprobar al instante cuántos kW estás demandando y si te pasas de
+              tu potencia contratada.
+            </p>
+          </div>
+          <a
+            href="#simulador-gasto"
+            className="text-xs font-bold text-[#059669] hover:text-[#047857] hover:underline shrink-0"
+          >
+            Ir al gasto diario / mensual / anual ↓
+          </a>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+          <div
+            className={`lg:col-span-8 card-warm overflow-hidden relative min-h-[430px] sm:min-h-[500px] h-[450px] sm:h-[520px] ${
+              viewMode === '2d' ? 'bg-[#FAF7F2]' : 'bg-[#D6F0D1]'
+            }`}
+          >
+            <HouseScene
+              sceneScope={sceneScope}
+              rooms={rooms}
+              activeRoomInstance={activeRoomInstance}
+              room={currentRoom}
+              placed={placedInRoom}
+              allPlaced={placedAppliances}
+              costsByInstance={roomBillSummary.byInstance}
+              allCostsByInstance={houseBillSummary.byInstance}
+              roomMonthlyTotals={roomMonthlyTotals}
+              roomLiveWatts={roomLiveWatts}
+              liveWattsByInstance={liveWattsByInstance}
+              selectedInstanceId={selectedInstanceId}
+              thermalAuraEnabled={thermalAuraEnabled}
+              period={activePeriodPreview}
+              avatarMood={avatarReaction.mood}
+              viewMode={viewMode}
+              onSelectInstance={(id) => {
+                setSlotPickerId(null);
+                selectInstance(id);
+              }}
+              onChangeApplianceState={(instanceId, state) =>
+                updateAppliance(instanceId, { state })
+              }
+              onEmptySlotClick={(slotId) => setSlotPickerId(slotId)}
+              onEnterRoom={(id) => {
+                setSlotPickerId(null);
+                enterRoom(id);
+                setBillScope('room');
+              }}
+              onOpenAddRoom={openAddRoomDialog}
+              onAutoFallback={handleAutoFallback}
+            />
 
           {/* Controles superiores en visor */}
           <div className="absolute top-3 left-3 right-3 flex flex-wrap items-center justify-between gap-2 pointer-events-none z-10">
@@ -457,69 +547,115 @@ export const SimulatorApp: React.FC<SimulatorAppProps> = ({
           )}
         </div>
 
-        <div className="lg:col-span-4">
-          <ResultsPanel
-            sceneScope={sceneScope}
-            roomName={activeRoomInstance.name}
-            rooms={rooms}
-            roomMonthlyTotals={roomMonthlyTotals}
-            houseTotalMonthEur={houseSummary.totalCostMonthEur}
-            summary={displayedSummary}
-            contractedPowerKw={tariff.contractedPowerKw}
-            onApplyTip={applySavingTip}
-            onTurnOffStandby={() => turnOffAllStandby(sceneScope === 'overview')}
-            onEnterRoom={(id) => {
-              setSlotPickerId(null);
-              enterRoom(id);
-            }}
-            onExitToOverview={() => {
-              setSlotPickerId(null);
-              exitToHouseOverview();
-            }}
-          />
+          <div className="lg:col-span-4 h-[480px] sm:h-[520px]">
+            <LivePowerPanel
+              sceneScope={sceneScope}
+              roomName={activeRoomInstance.name}
+              rooms={rooms}
+              roomLiveWatts={roomLiveWatts}
+              roomLiveOnCounts={roomLiveOnCounts}
+              liveSummary={displayedLiveSummary}
+              houseLiveSummary={houseLiveSummary}
+              activePeriod={activePeriodPreview}
+              onApplyPreset={(preset) =>
+                applyLivePreset(preset, sceneScope === 'overview')
+              }
+              onEnterRoom={(id) => {
+                setSlotPickerId(null);
+                enterRoom(id);
+                setBillScope('room');
+              }}
+              onExitToOverview={() => {
+                setSlotPickerId(null);
+                exitToHouseOverview();
+                setBillScope('house');
+              }}
+              onSelectInstance={(id) => {
+                setSlotPickerId(null);
+                selectInstance(id);
+              }}
+            />
+          </div>
         </div>
-      </div>
+      </section>
 
-      {/* Barra inferior: catálogo en modo estancia o tarjetas de habitaciones en vista general */}
-      {sceneScope === 'room' && (
+      {/* Separación >= 24px garantizada por AdSlot (my-6) */}
+      <AdSlot format="horizontal" />
+
+      {/* APARTADO 2: Simulador de gasto energético real (Diario, Semanal, Mensual y Anual) + Configurador */}
+      <section id="simulador-gasto" className="flex flex-col gap-4 scroll-mt-20">
+        <div>
+          <span className="inline-block text-[10.5px] font-extrabold uppercase tracking-wider text-[#92400E] bg-[#FEF3C7] border border-[#F59E0B]/35 px-2.5 py-0.5 rounded-full">
+            Apartado 2 · Simulador de gasto real y ahorro
+          </span>
+          <h2 className="text-lg sm:text-xl font-extrabold text-[#1F2937] mt-1">
+            Previsión de gasto energético diario, semanal, mensual y anual
+          </h2>
+          <p className="text-xs sm:text-sm text-[#6B7280] mt-0.5 max-w-3xl">
+            Este cálculo es independiente del interruptor rápido en directo: aquí configuras tu
+            <strong> rutina real de uso</strong> (etiqueta energética, horas al día, franja valle /
+            llano / punta y eliminación de standby) para estimar tu factura y cuánto ahorrarías.
+          </p>
+        </div>
+
+        <ResultsPanel
+          billScope={billScope}
+          onChangeBillScope={setBillScope}
+          roomName={activeRoomInstance.name}
+          rooms={rooms}
+          roomMonthlyTotals={roomMonthlyTotals}
+          summary={displayedBillSummary}
+          onApplyTip={applySavingTip}
+          onTurnOffStandby={() => turnOffAllStandby(billScope === 'house')}
+          onSelectRoomForBill={(id) => {
+            setSlotPickerId(null);
+            enterRoom(id);
+            setBillScope('room');
+          }}
+        />
+
+        {/* Creador y catálogo de aparatos (siempre visible para añadir y configurar) */}
         <CatalogBar
           roomAppliances={roomAppliances}
           placedInRoom={placedInRoom}
           selectedInstanceId={selectedInstanceId}
           activePeriodPreview={activePeriodPreview}
+          rooms={rooms}
+          activeRoomInstanceId={activeRoomInstance.id}
+          activeRoomName={activeRoomInstance.name}
+          onSwitchRoom={(id) => {
+            setSlotPickerId(null);
+            enterRoom(id);
+            setBillScope('room');
+          }}
           onSelectPeriodPreview={setActivePeriodPreview}
           onQuickAddOrSelect={quickAddAppliance}
           onResetRoom={resetCurrentRoom}
         />
-      )}
 
-      {/* Separación >= 24px garantizada por AdSlot (my-6) */}
-      <AdSlot format="horizontal" />
-
-      {/* Controles del aparato + Gráfico horario 24h */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-        <div className={sceneScope === 'room' ? 'lg:col-span-7' : 'lg:col-span-12'}>
-          {sceneScope === 'room' ? (
+        {/* Configurador detallado del aparato + Gráfico horario 24h */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+          <div className="lg:col-span-7">
             <ApplianceDrawer
               placed={selectedPlaced}
               def={selectedDef}
               cost={selectedCost}
               alternativeDef={alternativeDef}
               tariff={tariff}
-              onUpdate={(patch) => selectedPlaced && updateAppliance(selectedPlaced.instanceId, patch)}
-              onReplace={(newId) => selectedPlaced && replaceAppliance(selectedPlaced.instanceId, newId)}
+              onUpdate={(patch) =>
+                selectedPlaced && updateAppliance(selectedPlaced.instanceId, patch)
+              }
+              onReplace={(newId) =>
+                selectedPlaced && replaceAppliance(selectedPlaced.instanceId, newId)
+              }
               onRemove={() => selectedPlaced && removeAppliance(selectedPlaced.instanceId)}
             />
-          ) : (
-            <HourlyChart tariff={tariff} />
-          )}
-        </div>
-        {sceneScope === 'room' && (
+          </div>
           <div className="lg:col-span-5">
             <HourlyChart tariff={tariff} />
           </div>
-        )}
-      </div>
+        </div>
+      </section>
     </div>
   );
 };

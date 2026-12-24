@@ -12,7 +12,7 @@ import type {
 } from '../../lib/types';
 import { APPLIANCE_MAP } from '../../data/appliances';
 import { getNextFreeGridCell, getRoomById } from '../../data/rooms';
-import { formatEur } from '../../lib/format';
+import { formatKw, formatWatts } from '../../lib/format';
 import type { PeriodPreview, SceneScope } from '../../store/houseStore';
 import { RoomDiorama } from './RoomDiorama';
 import { ApplianceMesh } from './ApplianceMesh';
@@ -31,6 +31,8 @@ interface HouseSceneProps {
   costsByInstance: Record<string, ApplianceCostResult>;
   allCostsByInstance: Record<string, ApplianceCostResult>;
   roomMonthlyTotals: Record<string, number>;
+  roomLiveWatts: Record<string, number>;
+  liveWattsByInstance: Record<string, number>;
   selectedInstanceId: string | null;
   thermalAuraEnabled: boolean;
   period: PeriodPreview;
@@ -356,6 +358,8 @@ export const HouseScene: React.FC<HouseSceneProps> = ({
   costsByInstance,
   allCostsByInstance,
   roomMonthlyTotals,
+  roomLiveWatts,
+  liveWattsByInstance,
   selectedInstanceId,
   thermalAuraEnabled,
   period,
@@ -495,6 +499,8 @@ export const HouseScene: React.FC<HouseSceneProps> = ({
       costsByInstance={costsByInstance}
       allCostsByInstance={allCostsByInstance}
       roomMonthlyTotals={roomMonthlyTotals}
+      roomLiveWatts={roomLiveWatts}
+      liveWattsByInstance={liveWattsByInstance}
       selectedInstanceId={selectedInstanceId}
       thermalAuraEnabled={thermalAuraEnabled}
       period={period}
@@ -767,7 +773,15 @@ export const HouseScene: React.FC<HouseSceneProps> = ({
         <div className="pointer-events-none absolute inset-0 overflow-hidden z-[5]">
           {rooms.map((rInst) => {
             const isHovered = hoveredRoomId === rInst.id;
-            const monthTotal = roomMonthlyTotals[rInst.id] ?? 0;
+            const liveW = roomLiveWatts[rInst.id] ?? 0;
+            const liveLabel = liveW >= 1000 ? formatKw(liveW / 1000) : formatWatts(liveW);
+            const liveColorClass = isHovered
+              ? 'text-white/95'
+              : liveW === 0
+              ? 'text-[#6B7280]'
+              : liveW >= 3000
+              ? 'text-[#E11D48]'
+              : 'text-[#059669]';
             return (
               <button
                 key={rInst.id}
@@ -786,12 +800,8 @@ export const HouseScene: React.FC<HouseSceneProps> = ({
                 }`}
               >
                 <span>{rInst.name}</span>
-                <span
-                  className={`text-[10px] font-extrabold tabular-nums ${
-                    isHovered ? 'text-white/95' : 'text-[#059669]'
-                  }`}
-                >
-                  {formatEur(monthTotal, 0)}/mes
+                <span className={`text-[10px] font-extrabold tabular-nums ${liveColorClass}`}>
+                  {liveLabel}
                 </span>
               </button>
             );

@@ -12,9 +12,11 @@ import type {
 import { APPLIANCE_MAP } from '../data/appliances';
 import {
   DEFAULT_HOUSE_ROOMS,
+  ESSENTIAL_24H_APPLIANCE_IDS,
   MAX_HOUSE_ROOMS,
   ROOM_TYPE_LABELS,
   buildDefaultPlacedForRoom,
+  getDefaultLiveState,
   getNextFreeGridCell,
   getRoomById,
 } from '../data/rooms';
@@ -26,6 +28,7 @@ export type ActiveRoom = ShareableRoomId;
 export type ActivePhase1Room = ActiveRoom;
 export type PeriodPreview = 'valle' | 'llano' | 'punta';
 export type SceneScope = 'overview' | 'room';
+export type LivePreset = 'realistic' | 'essentials' | 'all_off' | 'no_standby';
 
 function buildInitialHouseData(): {
   rooms: HouseRoomInstance[];
@@ -108,6 +111,7 @@ export interface HouseStoreState {
   toggleThermalAura: () => void;
   setViewMode: (mode: '3d' | '2d') => void;
   turnOffAllStandby: (allHouse?: boolean) => void;
+  applyLivePreset: (preset: LivePreset, allHouse?: boolean) => void;
   applyAvatarAction: (action: AvatarCtaAction) => void;
   applySavingTip: (tip: HouseSavingTip) => void;
   resetCurrentRoom: () => void;
@@ -150,7 +154,7 @@ export const useHouseStore = create<HouseStoreState>((set, get) => ({
       if (existing) {
         placed = placed.map((item) =>
           item.instanceId === existing.instanceId
-            ? { ...item, state: 'on' }
+            ? { ...item, state: 'on', billState: 'on' }
             : item
         );
         selectedInstanceId = existing.instanceId;
@@ -179,6 +183,7 @@ export const useHouseStore = create<HouseStoreState>((set, get) => ({
             roomInstanceId: targetRoom.id,
             applianceId: def.id,
             state: 'on',
+            billState: 'on',
             energyClass: def.defaultEnergyClass,
             hoursPerDay: def.defaultHoursPerDay,
             daysPerWeek: def.defaultDaysPerWeek,
@@ -398,6 +403,7 @@ export const useHouseStore = create<HouseStoreState>((set, get) => ({
       roomInstanceId: activeRoomInstanceId,
       applianceId: def.id,
       state: 'on',
+      billState: 'on',
       energyClass: def.defaultEnergyClass,
       hoursPerDay: def.defaultHoursPerDay,
       daysPerWeek: def.defaultDaysPerWeek,
@@ -465,13 +471,19 @@ export const useHouseStore = create<HouseStoreState>((set, get) => ({
     const oldDef = APPLIANCE_MAP[current.applianceId];
 
     const oldCost = oldDef
-      ? calculateApplianceCost(current, oldDef, tariff).costMonthEur
+      ? calculateApplianceCost(
+          { ...current, state: current.billState ?? current.state },
+          oldDef,
+          tariff
+        ).costMonthEur
       : 0;
     const riId = current.roomInstanceId ?? get().activeRoomInstanceId;
+    const nextBillState = current.billState ?? current.state;
     const nextItem: PlacedAppliance = {
       ...current,
       instanceId: nextInstanceId(riId, current.slotId, newDef.id),
       applianceId: newDef.id,
+      billState: nextBillState,
       energyClass: newDef.defaultEnergyClass,
       hoursPerDay:
         current.applianceId === 'horno-elec' && newDef.id === 'freidora-aire'
@@ -480,7 +492,11 @@ export const useHouseStore = create<HouseStoreState>((set, get) => ({
       ecoMode: false,
       customWatts: undefined,
     };
-    const newCost = calculateApplianceCost(nextItem, newDef, tariff).costMonthEur;
+    const newCost = calculateApplianceCost(
+      { ...nextItem, state: nextItem.billState ?? nextItem.state },
+      newDef,
+      tariff
+    ).costMonthEur;
 
     set({
       placedAppliances: placedAppliances.map((item) =>
@@ -504,8 +520,16 @@ export const useHouseStore = create<HouseStoreState>((set, get) => ({
     if (!def) return;
 
     const updated: PlacedAppliance = { ...current, ...patch };
-    const oldCost = calculateApplianceCost(current, def, tariff).costMonthEur;
-    const newCost = calculateApplianceCost(updated, def, tariff).costMonthEur;
+    const oldCost = calculateApplianceCost(
+      { ...current, state: current.billState ?? current.state },
+      def,
+      tariff
+    ).costMonthEur;
+    const newCost = calculateApplianceCost(
+      { ...updated, state: updated.billState ?? updated.state },
+      def,
+      tariff
+    ).costMonthEur;
     const savedEur = Math.max(0, oldCost - newCost);
 
     let recentEvent: AvatarRecentEvent | null = null;
@@ -563,12 +587,21 @@ export const useHouseStore = create<HouseStoreState>((set, get) => ({
     let savedEur = 0;
     const nextList = placedAppliances.map((item) => {
       const inTarget = allHouse || item.roomInstanceId === activeRoomInstanceId;
-      if (inTarget && item.state === 'standby') {
+      const effectiveBill = item.billState ?? item.state;
+      if (inTarget && (effectiveBill === 'standby' || item.state === 'standby')) {
         const def = APPLIANCE_MAP[item.applianceId];
-        if (def) {
-          savedEur += calculateApplianceCost(item, def, tariff).costMonthEur;
+        if (def && effectiveBill === 'standby') {
+          savedEur += calculateApplianceCost(
+            { ...item, state: 'standby' },
+            def,
+            tariff
+          ).costMonthEur;
         }
-        return { ...item, state: 'off' as const };
+        return {
+          ...item,
+          billState: effectiveBill === 'standby' ? ('off' as const) : effectiveBill,
+          state: item.state === 'standby' ? ('off' as const) : item.state,
+        };
       }
       return item;
     });
@@ -580,6 +613,32 @@ export const useHouseStore = create<HouseStoreState>((set, get) => ({
         timestamp: Date.now(),
       },
     });
+  },
+
+  applyLivePreset: (preset, allHouse = true) => {
+    const { placedAppliances, activeRoomInstanceId } = get();
+    const nextList = placedAppliances.map((item) => {
+      const inTarget = allHouse || item.roomInstanceId === activeRoomInstanceId;
+      if (!inTarget) return item;
+
+      if (preset === 'realistic') {
+        return { ...item, state: getDefaultLiveState(item.slotId, 'off') };
+      }
+      if (preset === 'essentials') {
+        return {
+          ...item,
+          state: ESSENTIAL_24H_APPLIANCE_IDS.has(item.applianceId)
+            ? ('on' as const)
+            : ('off' as const),
+        };
+      }
+      if (preset === 'all_off') {
+        return { ...item, state: 'off' as const };
+      }
+      // 'no_standby'
+      return item.state === 'standby' ? { ...item, state: 'off' as const } : item;
+    });
+    set({ placedAppliances: nextList, recentEvent: null });
   },
 
   applyAvatarAction: (action) => {

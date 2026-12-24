@@ -61,7 +61,12 @@ export const ApplianceDrawer: React.FC<ApplianceDrawerProps> = ({
     );
   }
 
-  const ecoPreviewCost = calculateApplianceCost({ ...placed, ecoMode: true }, def, tariff);
+  const effectiveBillState = placed.billState ?? placed.state;
+  const ecoPreviewCost = calculateApplianceCost(
+    { ...placed, state: effectiveBillState, ecoMode: true },
+    def,
+    tariff
+  );
   const ecoSavingMonth = Math.max(0, cost.costMonthEur - ecoPreviewCost.costMonthEur);
 
   let altComparison: {
@@ -73,6 +78,7 @@ export const ApplianceDrawer: React.FC<ApplianceDrawerProps> = ({
   if (alternativeDef) {
     const altPlaced: PlacedAppliance = {
       ...placed,
+      state: effectiveBillState,
       applianceId: alternativeDef.id,
       energyClass: alternativeDef.defaultEnergyClass,
       hoursPerDay:
@@ -113,7 +119,8 @@ export const ApplianceDrawer: React.FC<ApplianceDrawerProps> = ({
             <span className="text-xs font-medium text-[#6B7280]"> / mes</span>
           </p>
           <p className="text-xs text-[#6B7280] tabular-nums">
-            {formatEur(cost.costDayEur)}/día · {formatEur(cost.costYearEur, 0)}/año
+            {formatEur(cost.costDayEur)}/día · {formatEur(cost.costWeekEur)}/sem ·{' '}
+            {formatEur(cost.costYearEur, 0)}/año
           </p>
           <p className="text-[11px] text-[#6B7280] tabular-nums mt-0.5">
             Potencia efectiva: <strong className="text-[#1F2937]">{formatWatts(cost.effectiveWatts)}</strong>
@@ -125,21 +132,23 @@ export const ApplianceDrawer: React.FC<ApplianceDrawerProps> = ({
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div className="flex flex-col gap-3">
           <div>
-            <span className="text-xs font-semibold text-[#6B7280] block mb-1.5">Estado</span>
+            <span className="text-xs font-semibold text-[#6B7280] block mb-1.5">
+              Uso en tu simulación de gasto (factura)
+            </span>
             <div className="grid grid-cols-3 gap-1.5 bg-[#FAF7F2] p-1 rounded-xl border border-[#E7E1D8]">
               {(
                 [
-                  ['on', 'Encendido'],
-                  ['standby', 'Standby'],
-                  ['off', 'Apagado'],
+                  ['on', 'Activo en rutina'],
+                  ['standby', 'Solo standby'],
+                  ['off', 'Sin uso'],
                 ] as Array<[ApplianceState, string]>
               ).map(([stateVal, label]) => (
                 <button
                   key={stateVal}
                   type="button"
-                  onClick={() => onUpdate({ state: stateVal })}
-                  className={`py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer ${
-                    placed.state === stateVal
+                  onClick={() => onUpdate({ billState: stateVal })}
+                  className={`py-1.5 px-1 rounded-lg text-[11px] font-semibold transition cursor-pointer ${
+                    effectiveBillState === stateVal
                       ? stateVal === 'on'
                         ? 'bg-[#10B981] text-white'
                         : stateVal === 'standby'

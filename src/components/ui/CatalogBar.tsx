@@ -1,6 +1,6 @@
 import React from 'react';
 import { Moon, Plus, RotateCcw, Sun, Sunset } from 'lucide-react';
-import type { ApplianceDef, PlacedAppliance } from '../../lib/types';
+import type { ApplianceDef, HouseRoomInstance, PlacedAppliance } from '../../lib/types';
 import type { PeriodPreview } from '../../store/houseStore';
 
 interface CatalogBarProps {
@@ -8,6 +8,10 @@ interface CatalogBarProps {
   placedInRoom: PlacedAppliance[];
   selectedInstanceId: string | null;
   activePeriodPreview: PeriodPreview;
+  rooms?: HouseRoomInstance[];
+  activeRoomInstanceId?: string;
+  activeRoomName?: string;
+  onSwitchRoom?: (roomInstanceId: string) => void;
   onSelectPeriodPreview: (period: PeriodPreview) => void;
   onQuickAddOrSelect: (applianceId: string) => void;
   onResetRoom: () => void;
@@ -18,6 +22,10 @@ export const CatalogBar: React.FC<CatalogBarProps> = ({
   placedInRoom,
   selectedInstanceId,
   activePeriodPreview,
+  rooms,
+  activeRoomInstanceId,
+  activeRoomName,
+  onSwitchRoom,
   onSelectPeriodPreview,
   onQuickAddOrSelect,
   onResetRoom,
@@ -25,71 +33,106 @@ export const CatalogBar: React.FC<CatalogBarProps> = ({
   const placedByAppliance = new Map(placedInRoom.map((p) => [p.applianceId, p]));
 
   return (
-    <div className="card-warm p-3 flex flex-col gap-3">
+    <div className="card-warm p-3.5 sm:p-4 flex flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        {/* Selector de luz / franja horaria 2.0TD */}
-        <div className="flex items-center gap-1.5">
-          <span className="text-xs font-semibold text-[#6B7280] mr-1">Luz 2.0TD:</span>
-          <div className="inline-flex items-center bg-[#FAF7F2] p-0.5 rounded-xl border border-[#E7E1D8]">
-            <button
-              type="button"
-              onClick={() => onSelectPeriodPreview('valle')}
-              className={`px-2.5 py-1 rounded-lg text-xs font-semibold flex items-center gap-1 transition cursor-pointer ${
-                activePeriodPreview === 'valle'
-                  ? 'bg-[#38BDF8] text-white shadow-sm'
-                  : 'text-[#6B7280] hover:text-[#1F2937]'
-              }`}
-            >
-              <Moon className="w-3.5 h-3.5" />
-              Valle
-            </button>
-            <button
-              type="button"
-              onClick={() => onSelectPeriodPreview('llano')}
-              className={`px-2.5 py-1 rounded-lg text-xs font-semibold flex items-center gap-1 transition cursor-pointer ${
-                activePeriodPreview === 'llano'
-                  ? 'bg-[#F59E0B] text-white shadow-sm'
-                  : 'text-[#6B7280] hover:text-[#1F2937]'
-              }`}
-            >
-              <Sunset className="w-3.5 h-3.5" />
-              Llano
-            </button>
-            <button
-              type="button"
-              onClick={() => onSelectPeriodPreview('punta')}
-              className={`px-2.5 py-1 rounded-lg text-xs font-semibold flex items-center gap-1 transition cursor-pointer ${
-                activePeriodPreview === 'punta'
-                  ? 'bg-[#F43F5E] text-white shadow-sm'
-                  : 'text-[#6B7280] hover:text-[#1F2937]'
-              }`}
-            >
-              <Sun className="w-3.5 h-3.5" />
-              Punta
-            </button>
-          </div>
+        <div>
+          <p className="text-xs font-extrabold text-[#1F2937]">
+            Creador y catálogo de aparatos{activeRoomName ? ` · ${activeRoomName}` : ''}
+          </p>
+          <p className="text-[11px] text-[#6B7280]">
+            Pulsa un aparato para añadirlo o editar su etiqueta energética, horas de uso y franja horaria.
+          </p>
         </div>
 
-        <button
-          type="button"
-          onClick={onResetRoom}
-          className="text-xs font-medium text-[#6B7280] hover:text-[#1F2937] flex items-center gap-1 px-2 py-1 rounded-lg hover:bg-[#FAF7F2] transition cursor-pointer"
-        >
-          <RotateCcw className="w-3.5 h-3.5" />
-          Restaurar estancia
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          {/* Selector de luz / franja horaria 2.0TD */}
+          <div className="flex items-center gap-1.5">
+            <span className="text-xs font-semibold text-[#6B7280]">Luz escena:</span>
+            <div className="inline-flex items-center bg-[#FAF7F2] p-0.5 rounded-xl border border-[#E7E1D8]">
+              <button
+                type="button"
+                onClick={() => onSelectPeriodPreview('valle')}
+                className={`px-2 py-1 rounded-lg text-[11px] font-semibold flex items-center gap-1 transition cursor-pointer ${
+                  activePeriodPreview === 'valle'
+                    ? 'bg-[#38BDF8] text-white shadow-sm'
+                    : 'text-[#6B7280] hover:text-[#1F2937]'
+                }`}
+              >
+                <Moon className="w-3 h-3" />
+                Valle
+              </button>
+              <button
+                type="button"
+                onClick={() => onSelectPeriodPreview('llano')}
+                className={`px-2 py-1 rounded-lg text-[11px] font-semibold flex items-center gap-1 transition cursor-pointer ${
+                  activePeriodPreview === 'llano'
+                    ? 'bg-[#F59E0B] text-white shadow-sm'
+                    : 'text-[#6B7280] hover:text-[#1F2937]'
+                }`}
+              >
+                <Sunset className="w-3 h-3" />
+                Llano
+              </button>
+              <button
+                type="button"
+                onClick={() => onSelectPeriodPreview('punta')}
+                className={`px-2 py-1 rounded-lg text-[11px] font-semibold flex items-center gap-1 transition cursor-pointer ${
+                  activePeriodPreview === 'punta'
+                    ? 'bg-[#F43F5E] text-white shadow-sm'
+                    : 'text-[#6B7280] hover:text-[#1F2937]'
+                }`}
+              >
+                <Sun className="w-3 h-3" />
+                Punta
+              </button>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={onResetRoom}
+            className="text-xs font-medium text-[#6B7280] hover:text-[#1F2937] flex items-center gap-1 px-2 py-1 rounded-lg hover:bg-[#FAF7F2] transition cursor-pointer"
+          >
+            <RotateCcw className="w-3.5 h-3.5" />
+            Restaurar estancia
+          </button>
+        </div>
       </div>
+
+      {/* Selector rápido de estancia dentro del creador */}
+      {rooms && rooms.length > 1 && onSwitchRoom && (
+        <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 scrollbar-thin">
+          {rooms.map((rInst) => {
+            const active = rInst.id === activeRoomInstanceId;
+            return (
+              <button
+                key={rInst.id}
+                type="button"
+                onClick={() => onSwitchRoom(rInst.id)}
+                className={`shrink-0 px-2.5 py-1 rounded-lg text-[11px] font-bold border transition cursor-pointer ${
+                  active
+                    ? 'bg-[#1F2937] text-white border-[#1F2937]'
+                    : 'bg-[#FAF7F2] text-[#4B5563] border-[#E7E1D8] hover:border-[#10B981]'
+                }`}
+              >
+                {rInst.name}
+              </button>
+            );
+          })}
+        </div>
+      )}
 
       {/* Catálogo horizontal tipo Los Sims */}
       <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-thin">
         {roomAppliances.map((def) => {
           const placed = placedByAppliance.get(def.id);
           const isSelected = placed && placed.instanceId === selectedInstanceId;
+          const billState = placed ? (placed.billState ?? placed.state) : null;
           const dotColor = !placed
             ? 'bg-[#D6CEC2]'
-            : placed.state === 'on'
+            : billState === 'on'
             ? 'bg-[#10B981]'
-            : placed.state === 'standby'
+            : billState === 'standby'
             ? 'bg-[#F59E0B]'
             : 'bg-[#9CA3AF]';
 
@@ -113,11 +156,11 @@ export const CatalogBar: React.FC<CatalogBarProps> = ({
                 </p>
                 <p className="text-[10px] text-[#6B7280] whitespace-nowrap flex items-center gap-0.5">
                   {placed ? (
-                    placed.state === 'on'
-                      ? 'Encendido'
-                      : placed.state === 'standby'
-                      ? 'Standby'
-                      : 'Apagado'
+                    billState === 'on'
+                      ? 'En rutina'
+                      : billState === 'standby'
+                      ? 'Solo standby'
+                      : 'Sin uso'
                   ) : (
                     <>
                       <Plus className="w-2.5 h-2.5" /> Añadir
