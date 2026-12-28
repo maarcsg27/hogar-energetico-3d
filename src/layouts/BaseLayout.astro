@@ -50,16 +50,13 @@ const NAV_ITEMS: NavItem[] = [
     match: (p) => p.startsWith('/comparativas'),
   },
   {
-    href: '/placas-solares',
-    label: 'Placas solares',
-    desc: 'Producción fotovoltaica, batería, IBI e IRPF en las 52 provincias',
-    match: (p) => p.startsWith('/placas-solares'),
-  },
-  {
-    href: '/aerotermia',
-    label: 'Aerotermia',
-    desc: 'Bomba de calor frente a gas, gasoil o radiadores según zona CTE',
-    match: (p) => p.startsWith('/aerotermia'),
+    href: '/renovables',
+    label: 'Renovables',
+    desc: 'Simulador 3D de placas solares, batería, IBI/IRPF y aerotermia en las 52 provincias',
+    match: (p) =>
+      p.startsWith('/renovables') ||
+      p.startsWith('/placas-solares') ||
+      p.startsWith('/aerotermia'),
   },
   {
     href: '/guias',
@@ -267,7 +264,8 @@ const NAV_ITEMS: NavItem[] = [
           <div>
             <p class="font-bold text-[#1F2937] mb-2 text-xs uppercase tracking-wider">Renovables y guías</p>
             <ul class="space-y-1.5 text-xs text-[#6B7280]">
-              <li><a href="/placas-solares" class="hover:text-[#10B981] font-semibold">Placas solares (52 provincias)</a></li>
+              <li><a href="/renovables" class="hover:text-[#10B981] font-semibold">Renovables (Solar + Aerotermia)</a></li>
+              <li><a href="/placas-solares" class="hover:text-[#10B981]">Placas solares (52 provincias)</a></li>
               <li><a href="/aerotermia" class="hover:text-[#10B981] font-semibold">Aerotermia (52 provincias)</a></li>
               <li><a href="/comparativas" class="hover:text-[#10B981]">Todas las comparativas (30)</a></li>
               <li><a href="/guias" class="hover:text-[#10B981] font-semibold">Todas las guías (12)</a></li>

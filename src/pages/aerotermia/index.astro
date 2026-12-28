@@ -27,7 +27,8 @@ const jsonLd = [
     '@type': 'BreadcrumbList',
     itemListElement: [
       { '@type': 'ListItem', position: 1, name: 'Inicio', item: `${SITE_CONFIG.siteUrl}/` },
-      { '@type': 'ListItem', position: 2, name: 'Aerotermia', item: `${SITE_CONFIG.siteUrl}/aerotermia` },
+      { '@type': 'ListItem', position: 2, name: 'Renovables', item: `${SITE_CONFIG.siteUrl}/renovables` },
+      { '@type': 'ListItem', position: 3, name: 'Aerotermia', item: `${SITE_CONFIG.siteUrl}/aerotermia` },
     ],
   },
 ];
@@ -44,7 +45,7 @@ const jsonLd = [
     title="Simulador 3D de aerotermia por provincia en España"
     description="Compara el consumo anual de una bomba de calor aerotérmica frente a gas natural, gasoil o radiadores eléctricos según tu zona climática del Código Técnico (CTE A–E) y el aislamiento de tu vivienda."
     accent="sky"
-    breadcrumbs={[{ label: 'Inicio', href: '/' }, { label: 'Aerotermia' }]}
+    breadcrumbs={[{ label: 'Inicio', href: '/' }, { label: 'Renovables', href: '/renovables' }, { label: 'Aerotermia' }]}
     steps={[
       {
         title: 'Indica provincia y vivienda',

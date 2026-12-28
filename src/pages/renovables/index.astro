@@ -1,0 +1,151 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import SectionGuideBanner from '../../components/ui/SectionGuideBanner.astro';
+import { SolarPanel } from '../../components/ui/SolarPanel';
+import { PROVINCES } from '../../data/provinces';
+import { SITE_CONFIG } from '../../config/site';
+
+const FEATURED_SLUGS = [
+  'madrid',
+  'barcelona',
+  'sevilla',
+  'valencia',
+  'malaga',
+  'vizcaya',
+  'zaragoza',
+  'alicante',
+  'murcia',
+  'a-coruna',
+];
+
+const featuredProvinces = FEATURED_SLUGS.map((slug) =>
+  PROVINCES.find((p) => p.slug === slug)
+).filter((p): p is NonNullable<typeof p> => Boolean(p));
+
+const jsonLd = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'WebApplication',
+    name: `Simulador 3D de renovables (placas solares y aerotermia) — ${SITE_CONFIG.brandName}`,
+    url: `${SITE_CONFIG.siteUrl}/renovables`,
+    applicationCategory: 'UtilityApplication',
+    operatingSystem: 'All',
+    inLanguage: 'es-ES',
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Inicio', item: `${SITE_CONFIG.siteUrl}/` },
+      { '@type': 'ListItem', position: 2, name: 'Renovables', item: `${SITE_CONFIG.siteUrl}/renovables` },
+    ],
+  },
+];
+---
+
+<BaseLayout
+  title={`Renovables en España: simulador 3D de placas solares y aerotermia | ${SITE_CONFIG.brandName}`}
+  description="Simula placas solares, batería física o virtual, bonificación IBI, deducción IRPF y aerotermia en las 52 provincias españolas en un único simulador 3D."
+  canonicalPath="/renovables"
+  jsonLd={jsonLd}
+>
+  <SectionGuideBanner
+    badge="Renovables · 52 provincias"
+    title="Simulador 3D de placas solares y aerotermia"
+    description="Calcula en una sola pantalla la producción fotovoltaica de tu tejado, baterías, IBI, IRPF y el ahorro de la aerotermia frente a gas o gasoil según tu provincia y zona climática CTE."
+    accent="orange"
+    breadcrumbs={[{ label: 'Inicio', href: '/' }, { label: 'Renovables' }]}
+    steps={[
+      {
+        title: 'Elige tu provincia',
+        text: 'Se cargan automáticamente la radiación solar de referencia, la bonificación IBI habitual y la zona climática CTE.',
+      },
+      {
+        title: 'Alterna Solar, Aerotermia o Combinado',
+        text: 'Ajusta paneles, batería física/virtual, superficie de la vivienda y tipo de emisores en el mismo simulador.',
+      },
+      {
+        title: 'Revisa ahorro y amortización',
+        text: 'Consulta producción anual, deducción IRPF orientativa, ahorro frente a gas/gasoil y años de retorno.',
+      },
+    ]}
+    quickLinks={[
+      { label: 'Ranking solar (52 prov.) →', href: '/placas-solares' },
+      { label: 'Comparativa aerotermia (52 prov.) →', href: '/aerotermia' },
+    ]}
+  />
+
+  <SolarPanel client:idle initialProvinceSlug="madrid" initialTab="combo" />
+
+  <section class="mt-10 grid grid-cols-1 md:grid-cols-2 gap-4">
+    <a
+      href="/placas-solares"
+      class="card-warm p-6 bg-gradient-to-br from-[#FEF3C7]/60 via-white to-white border-[#F59E0B]/40 hover:border-[#F59E0B] transition flex flex-col justify-between gap-3 group"
+    >
+      <div>
+        <span class="inline-block text-[11px] font-extrabold uppercase tracking-wider text-[#92400E] bg-[#FEF3C7] px-2.5 py-0.5 rounded-full">
+          Autoconsumo fotovoltaico
+        </span>
+        <h2 class="text-lg sm:text-xl font-extrabold text-[#1F2937] mt-2 group-hover:text-[#D97706] transition">
+          Ranking solar de las 52 provincias
+        </h2>
+        <p class="text-xs sm:text-sm text-[#4B5563] mt-1.5 leading-relaxed">
+          Compara radiación anual PVGIS (kWh/kWp·año), ahorro estimado, bonificación IBI, deducción
+          IRPF y años de amortización en toda España.
+        </p>
+      </div>
+      <span class="text-xs sm:text-sm font-bold text-[#D97706]">Ver ranking de placas solares →</span>
+    </a>
+
+    <a
+      href="/aerotermia"
+      class="card-warm p-6 bg-gradient-to-br from-[#E0F2FE]/60 via-white to-white border-[#0EA5E9]/40 hover:border-[#0EA5E9] transition flex flex-col justify-between gap-3 group"
+    >
+      <div>
+        <span class="inline-block text-[11px] font-extrabold uppercase tracking-wider text-[#075985] bg-[#E0F2FE] px-2.5 py-0.5 rounded-full">
+          Bomba de calor · CTE A–E
+        </span>
+        <h2 class="text-lg sm:text-xl font-extrabold text-[#1F2937] mt-2 group-hover:text-[#0284C7] transition">
+          Comparativa de aerotermia en las 52 provincias
+        </h2>
+        <p class="text-xs sm:text-sm text-[#4B5563] mt-1.5 leading-relaxed">
+          Consulta el rendimiento estacional (SCOP), la zona climática invernal CTE y el ahorro
+          anual estimado frente a gas natural, gasoil y radiadores eléctricos.
+        </p>
+      </div>
+      <span class="text-xs sm:text-sm font-bold text-[#0284C7]">Ver tabla de aerotermia →</span>
+    </a>
+  </section>
+
+  <section class="mt-10 card-warm p-5 sm:p-6">
+    <div class="max-w-3xl mx-auto text-center mb-4">
+      <h2 class="text-lg sm:text-xl font-extrabold text-[#1F2937]">
+        Accesos directos por provincia
+      </h2>
+      <p class="text-xs sm:text-sm text-[#6B7280] mt-1">
+        Entra directamente en la ficha solar o de aerotermia de las principales provincias españolas.
+      </p>
+    </div>
+
+    <div class="flex flex-wrap justify-center gap-2">
+      {featuredProvinces.map((prov) => (
+        <a
+          href={`/placas-solares/${prov.slug}`}
+          class="px-3 py-1.5 rounded-xl bg-[#FAF7F2] border border-[#E7E1D8] hover:border-[#F59E0B] text-xs font-semibold text-[#1F2937] transition"
+        >
+          Solar en {prov.name}
+        </a>
+      ))}
+    </div>
+    <div class="flex flex-wrap justify-center gap-2 mt-2.5">
+      {featuredProvinces.map((prov) => (
+        <a
+          href={`/aerotermia/${prov.slug}`}
+          class="px-3 py-1.5 rounded-xl bg-[#FAF7F2] border border-[#E7E1D8] hover:border-[#0EA5E9] text-xs font-semibold text-[#1F2937] transition"
+        >
+          Aerotermia en {prov.name}
+        </a>
+      ))}
+    </div>
+  </section>
+</BaseLayout>
