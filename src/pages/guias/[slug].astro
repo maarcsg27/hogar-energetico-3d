@@ -56,7 +56,7 @@ const jsonLd = [
   canonicalPath={`/guias/${guide.slug}`}
   jsonLd={jsonLd}
 >
-  <nav aria-label="Ruta de navegación" class="text-xs text-[#6B7280] mb-3 flex flex-wrap items-center gap-1.5">
+  <nav aria-label="Ruta de navegación" class="max-w-4xl mx-auto text-xs text-[#6B7280] mb-3 flex flex-wrap items-center gap-1.5">
     <a href="/" class="hover:text-[#10B981]">Inicio</a>
     <span>/</span>
     <a href="/guias" class="hover:text-[#10B981]">Guías</a>
@@ -64,19 +64,21 @@ const jsonLd = [
     <span class="text-[#1F2937] font-semibold">{guide.shortTitle}</span>
   </nav>
 
-  <article class="max-w-4xl">
-    <div class="flex flex-wrap items-center gap-2 text-xs text-[#6B7280] mb-2">
-      <span class="px-2.5 py-0.5 rounded-full bg-[#ECFDF5] text-[#047857] font-semibold">
-        Guía práctica
-      </span>
-      <span>Lectura: {guide.readTime}</span>
-      <span>· Actualizado: {guide.updatedAt}</span>
-    </div>
+  <article class="max-w-4xl mx-auto">
+    <header class="text-center max-w-3xl mx-auto">
+      <div class="flex flex-wrap items-center justify-center gap-2 text-xs text-[#6B7280] mb-2">
+        <span class="px-2.5 py-0.5 rounded-full bg-[#ECFDF5] text-[#047857] font-semibold">
+          Guía práctica
+        </span>
+        <span>Lectura: {guide.readTime}</span>
+        <span>· Actualizado: {guide.updatedAt}</span>
+      </div>
 
-    <h1 class="text-2xl sm:text-4xl font-extrabold text-[#1F2937] leading-tight">
-      {guide.title}
-    </h1>
-    <p class="text-base text-[#6B7280] mt-3 leading-relaxed">{guide.description}</p>
+      <h1 class="text-2xl sm:text-4xl font-extrabold text-[#1F2937] leading-tight">
+        {guide.title}
+      </h1>
+      <p class="text-base text-[#6B7280] mt-3 leading-relaxed">{guide.description}</p>
+    </header>
 
     <div class="mt-6 space-y-6">
       {guide.sections.map((section) => (

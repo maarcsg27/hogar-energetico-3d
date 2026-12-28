@@ -70,13 +70,15 @@ const jsonLd = [
   <SolarPanel client:idle initialProvinceSlug="madrid" initialTab="solar" />
 
   <section class="mt-12">
-    <h2 class="text-xl sm:text-2xl font-extrabold text-[#1F2937] mb-2">
-      Ranking solar de las 52 provincias españolas (8 placas · 3,6 kWp)
-    </h2>
-    <p class="text-xs sm:text-sm text-[#6B7280] mb-4">
-      Fuente de referencia: {PVGIS_METADATA.source} ({PVGIS_METADATA.generatedAt}). Valores
-      orientativos con inclinación 30°, orientación Sur y pérdidas del 14 %.
-    </p>
+    <div class="max-w-3xl mx-auto text-center mb-5">
+      <h2 class="text-xl sm:text-2xl font-extrabold text-[#1F2937] mb-2">
+        Ranking solar de las 52 provincias españolas (8 placas · 3,6 kWp)
+      </h2>
+      <p class="text-xs sm:text-sm text-[#6B7280]">
+        Fuente de referencia: {PVGIS_METADATA.source} ({PVGIS_METADATA.generatedAt}). Valores
+        orientativos con inclinación 30°, orientación Sur y pérdidas del 14 %.
+      </p>
+    </div>
 
     <div class="card-warm overflow-x-auto max-h-[580px] overflow-y-auto scrollbar-thin">
       <table class="w-full text-left text-xs sm:text-sm">

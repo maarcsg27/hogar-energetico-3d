@@ -153,7 +153,7 @@ const jsonLd = [
 >
   <!-- Hero de presentación: quiénes somos, qué hacemos y mapa claro de apartados -->
   <section class="card-warm border-t-4 border-t-[#10B981] bg-gradient-to-br from-[#ECFDF5]/65 via-white to-[#FAF7F2] p-5 sm:p-8">
-    <div class="flex flex-wrap items-center gap-2 mb-3">
+    <div class="flex flex-wrap items-center justify-center gap-2 mb-3">
       <span class="inline-flex items-center gap-1.5 text-xs font-bold px-2.5 py-1 rounded-full bg-[#ECFDF5] text-[#047857] border border-[#10B981]/30">
         100 % gratuito · Sin registro · Datos de España
       </span>
@@ -162,7 +162,7 @@ const jsonLd = [
       </span>
     </div>
 
-    <div class="max-w-4xl">
+    <div class="max-w-3xl mx-auto text-center">
       <h1 class="text-2xl sm:text-4xl lg:text-[42px] font-extrabold tracking-tight text-[#1F2937] leading-tight">
         Hogar Energético 3D: entiende tu factura de la luz y descubre cómo ahorrar
       </h1>
@@ -184,7 +184,7 @@ const jsonLd = [
         </p>
       </div>
 
-      <div class="mt-5 flex flex-wrap items-center gap-2.5">
+      <div class="mt-5 flex flex-wrap items-center justify-center gap-2.5">
         <a
           href="#simulador-directo"
           class="px-4 py-2.5 rounded-xl bg-[#10B981] hover:bg-[#059669] text-white text-xs sm:text-sm font-bold shadow-xs transition"
@@ -208,7 +208,7 @@ const jsonLd = [
 
     {/* Mapa rápido de los 6 apartados y funciones de la web */}
     <div class="mt-7 pt-5 border-t border-[#E7E1D8]/80">
-      <p class="text-[11px] font-extrabold uppercase tracking-wider text-[#6B7280] mb-3">
+      <p class="text-[11px] font-extrabold uppercase tracking-wider text-[#6B7280] mb-3 text-center">
         Qué puedes hacer en esta página · Elige por dónde empezar
       </p>
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
@@ -240,19 +240,17 @@ const jsonLd = [
 
   <!-- Las 5 estancias interactivas + tejado -->
   <section class="mt-14 pt-10 border-t border-[#E7E1D8]">
-    <div class="flex flex-wrap items-end justify-between gap-2 mb-4">
-      <div>
-        <span class="text-[11px] font-extrabold uppercase tracking-wider text-[#059669]">
-          Apartado · Estancias 3D
-        </span>
-        <h2 class="text-xl sm:text-2xl font-extrabold text-[#1F2937] mt-0.5">
-          Explora las estancias del hogar por separado
-        </h2>
-        <p class="text-xs sm:text-sm text-[#6B7280] mt-1">
-          Entra en cada habitación para ajustar sus aparatos con tablas comparativas de clase A frente a clase G.
-        </p>
-      </div>
-      <a href="/estancias" class="text-sm font-bold text-[#059669] hover:underline">
+    <div class="max-w-3xl mx-auto text-center mb-6">
+      <span class="text-[11px] font-extrabold uppercase tracking-wider text-[#059669]">
+        Apartado · Estancias 3D
+      </span>
+      <h2 class="text-xl sm:text-2xl font-extrabold text-[#1F2937] mt-0.5">
+        Explora las estancias del hogar por separado
+      </h2>
+      <p class="text-xs sm:text-sm text-[#6B7280] mt-1">
+        Entra en cada habitación para ajustar sus aparatos con tablas comparativas de clase A frente a clase G.
+      </p>
+      <a href="/estancias" class="inline-block mt-2.5 text-sm font-bold text-[#059669] hover:underline">
         Ver todas las estancias (6) →
       </a>
     </div>
@@ -279,20 +277,18 @@ const jsonLd = [
 
   <!-- Showcase Exterior / Tejado 3D: Placas Solares + Aerotermia -->
   <section class="mt-14 card-warm p-5 sm:p-7 bg-gradient-to-br from-[#FEF3C7]/60 via-white to-[#ECFDF5]/70 border-[#F59E0B]/40">
-    <div class="flex flex-wrap items-start justify-between gap-4">
-      <div class="max-w-2xl">
-        <span class="inline-block text-xs font-bold uppercase tracking-wider text-[#92400E] bg-[#FEF3C7] px-2.5 py-0.5 rounded-full">
-          Apartado · Renovables en las 52 provincias
-        </span>
-        <h2 class="text-xl sm:text-2xl font-extrabold text-[#1F2937] mt-2">
-          Placas solares y aerotermia en tu provincia
-        </h2>
-        <p class="text-sm text-[#4B5563] mt-1.5 leading-relaxed">
-          Simula paneles solares sobre tu tejado 3D, batería física o virtual, bonificación IBI,
-          deducción IRPF y aerotermia según tu zona climática CTE sin dar teléfono ni registro.
-        </p>
-      </div>
-      <div class="flex flex-wrap gap-2">
+    <div class="max-w-3xl mx-auto text-center">
+      <span class="inline-block text-xs font-bold uppercase tracking-wider text-[#92400E] bg-[#FEF3C7] px-2.5 py-0.5 rounded-full">
+        Apartado · Renovables en las 52 provincias
+      </span>
+      <h2 class="text-xl sm:text-2xl font-extrabold text-[#1F2937] mt-2">
+        Placas solares y aerotermia en tu provincia
+      </h2>
+      <p class="text-sm text-[#4B5563] mt-1.5 leading-relaxed">
+        Simula paneles solares sobre tu tejado 3D, batería física o virtual, bonificación IBI,
+        deducción IRPF y aerotermia según tu zona climática CTE sin dar teléfono ni registro.
+      </p>
+      <div class="mt-4 flex flex-wrap justify-center gap-2">
         <a
           href="/placas-solares"
           class="px-4 py-2.5 rounded-xl bg-[#F59E0B] hover:bg-[#D97706] text-white text-sm font-bold transition shadow-sm"
@@ -314,7 +310,7 @@ const jsonLd = [
       </div>
     </div>
 
-    <div class="mt-5 flex flex-wrap gap-2">
+    <div class="mt-5 flex flex-wrap justify-center gap-2">
       {[
         ['madrid', 'Madrid'],
         ['barcelona', 'Barcelona'],
@@ -339,19 +335,17 @@ const jsonLd = [
 
   <!-- Comparativas destacadas -->
   <section class="mt-14 pt-10 border-t border-[#E7E1D8]">
-    <div class="flex flex-wrap items-end justify-between gap-2 mb-4">
-      <div>
-        <span class="text-[11px] font-extrabold uppercase tracking-wider text-[#B45309]">
-          Apartado · Comparativas
-        </span>
-        <h2 class="text-xl sm:text-2xl font-extrabold text-[#1F2937] mt-0.5">
-          Duelos cara a cara: aparato vs. aparato
-        </h2>
-        <p class="text-xs sm:text-sm text-[#6B7280] mt-1">
-          Comparativas interactivas con ahorro mensual, anual y plazo de amortización.
-        </p>
-      </div>
-      <a href="/comparativas" class="text-sm font-bold text-[#059669] hover:underline">
+    <div class="max-w-3xl mx-auto text-center mb-6">
+      <span class="text-[11px] font-extrabold uppercase tracking-wider text-[#B45309]">
+        Apartado · Comparativas
+      </span>
+      <h2 class="text-xl sm:text-2xl font-extrabold text-[#1F2937] mt-0.5">
+        Duelos cara a cara: aparato vs. aparato
+      </h2>
+      <p class="text-xs sm:text-sm text-[#6B7280] mt-1">
+        Comparativas interactivas con ahorro mensual, anual y plazo de amortización.
+      </p>
+      <a href="/comparativas" class="inline-block mt-2.5 text-sm font-bold text-[#059669] hover:underline">
         Ver las {COMPARISONS.length} comparativas →
       </a>
     </div>
@@ -378,18 +372,16 @@ const jsonLd = [
 
   <!-- Ranking estático SEO (60 aparatos) -->
   <section class="mt-14 pt-10 border-t border-[#E7E1D8]">
-    <div class="flex flex-wrap items-end justify-between gap-2 mb-4">
-      <div>
-        <span class="text-[11px] font-extrabold uppercase tracking-wider text-[#6B7280]">
-          Datos de referencia
-        </span>
-        <h2 class="text-xl sm:text-2xl font-extrabold text-[#1F2937] mt-0.5">
-          Ranking de consumo mensual de los {APPLIANCES.length} electrodomésticos
-        </h2>
-        <p class="text-xs sm:text-sm text-[#6B7280] mt-1">
-          Estimación orientativa con tarifa PVPC ({energyReference.date}, auto 10:00 h), Impuesto Eléctrico ({energyReference.taxes.ieePctLabel}) e IVA ({energyReference.taxes.ivaPctLabel}).
-        </p>
-      </div>
+    <div class="max-w-3xl mx-auto text-center mb-5">
+      <span class="text-[11px] font-extrabold uppercase tracking-wider text-[#6B7280]">
+        Datos de referencia
+      </span>
+      <h2 class="text-xl sm:text-2xl font-extrabold text-[#1F2937] mt-0.5">
+        Ranking de consumo mensual de los {APPLIANCES.length} electrodomésticos
+      </h2>
+      <p class="text-xs sm:text-sm text-[#6B7280] mt-1">
+        Estimación orientativa con tarifa PVPC ({energyReference.date}, auto 10:00 h), Impuesto Eléctrico ({energyReference.taxes.ieePctLabel}) e IVA ({energyReference.taxes.ivaPctLabel}).
+      </p>
     </div>
 
     <div class="card-warm overflow-x-auto max-h-[540px] overflow-y-auto scrollbar-thin">
@@ -432,16 +424,14 @@ const jsonLd = [
 
   <!-- Guías destacadas -->
   <section class="mt-14 pt-10 border-t border-[#E7E1D8]">
-    <div class="flex flex-wrap items-end justify-between gap-2 mb-4">
-      <div>
-        <span class="text-[11px] font-extrabold uppercase tracking-wider text-[#3730A3]">
-          Apartado · Guías prácticas
-        </span>
-        <h2 class="text-xl sm:text-2xl font-extrabold text-[#1F2937] mt-0.5">
-          Guías prácticas para ahorrar en la factura de la luz
-        </h2>
-      </div>
-      <a href="/guias" class="text-sm font-bold text-[#4F46E5] hover:underline">
+    <div class="max-w-3xl mx-auto text-center mb-6">
+      <span class="text-[11px] font-extrabold uppercase tracking-wider text-[#3730A3]">
+        Apartado · Guías prácticas
+      </span>
+      <h2 class="text-xl sm:text-2xl font-extrabold text-[#1F2937] mt-0.5">
+        Guías prácticas para ahorrar en la factura de la luz
+      </h2>
+      <a href="/guias" class="inline-block mt-2 text-sm font-bold text-[#4F46E5] hover:underline">
         Ver las {GUIDES.length} guías →
       </a>
     </div>

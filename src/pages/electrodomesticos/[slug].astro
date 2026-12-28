@@ -129,13 +129,15 @@ const jsonLd = [
   <SimulatorApp client:idle initialScope="room" initialRoom={roomId} initialApplianceId={def.id} />
 
   <section class="mt-12">
-    <h2 class="text-xl font-extrabold text-[#1F2937] mb-3">
-      Tabla de consumo: {def.name} según horas de uso y clase energética
-    </h2>
-    <p class="text-xs sm:text-sm text-[#6B7280] mb-3">
-      Cálculo mensual estimado (30 días, uso diario) con PVPC de referencia ({pvpcFallback.date}),
-      IEE (5,1127 %) e IVA (21 %).
-    </p>
+    <div class="max-w-3xl mx-auto text-center mb-4">
+      <h2 class="text-xl font-extrabold text-[#1F2937] mb-2">
+        Tabla de consumo: {def.name} según horas de uso y clase energética
+      </h2>
+      <p class="text-xs sm:text-sm text-[#6B7280]">
+        Cálculo mensual estimado (30 días, uso diario) con PVPC de referencia ({pvpcFallback.date}),
+        IEE (5,1127 %) e IVA (21 %).
+      </p>
+    </div>
     <div class="card-warm overflow-x-auto">
       <table class="w-full text-left text-xs sm:text-sm">
         <thead class="bg-[#FAF7F2] border-b border-[#E7E1D8] text-[#6B7280]">
