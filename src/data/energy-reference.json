@@ -1,0 +1,83 @@
+{
+  "date": "2026-12-28",
+  "updatedAtIso": "2026-12-28T19:53:19.778Z",
+  "updatedAtMadrid": "2026-12-28 20:53",
+  "schedule": {
+    "cron": "0 10 * * *",
+    "timezone": "Europe/Madrid",
+    "hourLabel": "10:00 h (hora peninsular)"
+  },
+  "pvpc": {
+    "source": "Red Eléctrica de España (apidatos.ree.es)",
+    "unit": "EUR/kWh",
+    "hourly": [
+      0.1351,
+      0.1317,
+      0.1246,
+      0.1107,
+      0.1069,
+      0.1055,
+      0.1211,
+      0.1321,
+      0.1814,
+      0.1624,
+      0.1899,
+      0.1799,
+      0.1818,
+      0.1794,
+      0.1239,
+      0.1366,
+      0.1633,
+      0.1972,
+      0.2781,
+      0.2847,
+      0.2894,
+      0.2891,
+      0.2089,
+      0.1907
+    ],
+    "avg": 0.1752,
+    "valleAvg": 0.121,
+    "llanoAvg": 0.1706,
+    "puntaAvg": 0.234,
+    "min": 0.1055,
+    "max": 0.2894,
+    "spotAvgEurMwh": 69.86
+  },
+  "tariff20tdDefaults": {
+    "fixedPrice": 0.18,
+    "puntaPrice": 0.23,
+    "llanoPrice": 0.17,
+    "vallePrice": 0.12
+  },
+  "power": {
+    "p1PeajeCargoEurKwYear": 26.16,
+    "p2PeajeCargoEurKwYear": 2.65,
+    "marginPvpcEurKwYear": 3.113,
+    "p1TotalEurKwYear": 29.273,
+    "p2TotalEurKwYear": 2.65,
+    "totalEurKwYear": 31.923,
+    "contractedOptionsKw": [
+      2.3,
+      3.45,
+      4.6,
+      5.75,
+      6.9,
+      8.05,
+      9.2
+    ],
+    "source": "CNMC / MITECO — Peajes y cargos regulados 2.0TD",
+    "verifiedDate": "2026-12-28"
+  },
+  "taxes": {
+    "ieeRate": 0.0511269,
+    "ieePctLabel": "5,1127 %",
+    "ivaRate": 0.21,
+    "ivaPctLabel": "21 %",
+    "ieeMultiplier": 1.0511269,
+    "ivaMultiplier": 1.21,
+    "combinedMultiplier": 1.271863549,
+    "source": "BOE / Agencia Tributaria — IEE (5,1127 %) e IVA (21 %)",
+    "verifiedDate": "2026-12-28"
+  }
+}

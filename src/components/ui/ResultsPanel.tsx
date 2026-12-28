@@ -9,9 +9,12 @@ import {
   Leaf,
   Power,
   TrendingDown,
+  Zap,
 } from 'lucide-react';
 import type { EnergyClass, HouseRoomInstance, HouseSavingTip, HouseSummary } from '../../lib/types';
-import { formatEur, formatKwh } from '../../lib/format';
+import energyReference from '../../data/energy-reference.json';
+import { calculateFixedPowerTerm } from '../../lib/energy-engine';
+import { formatEur, formatKw, formatKwh } from '../../lib/format';
 
 interface ResultsPanelProps {
   billScope: 'house' | 'room';
@@ -20,6 +23,8 @@ interface ResultsPanelProps {
   rooms: HouseRoomInstance[];
   roomMonthlyTotals: Record<string, number>;
   summary: HouseSummary;
+  contractedPowerKw: number;
+  includeTaxes: boolean;
   onApplyTip: (tip: HouseSavingTip) => void;
   onTurnOffStandby: () => void;
   onSelectRoomForBill: (roomInstanceId: string) => void;
@@ -42,6 +47,8 @@ export const ResultsPanel: React.FC<ResultsPanelProps> = ({
   rooms,
   roomMonthlyTotals,
   summary,
+  contractedPowerKw,
+  includeTaxes,
   onApplyTip,
   onTurnOffStandby,
   onSelectRoomForBill,
@@ -51,6 +58,7 @@ export const ResultsPanel: React.FC<ResultsPanelProps> = ({
   );
   const standbyYearEur = (summary.standbyCostMonthEur / 30) * 365;
   const totalKwhYear = summary.totalKwhDay * 365;
+  const fixedPower = calculateFixedPowerTerm(contractedPowerKw, includeTaxes);
 
   return (
     <div className="card-warm p-4 sm:p-6 flex flex-col gap-5">
@@ -87,7 +95,7 @@ export const ResultsPanel: React.FC<ResultsPanelProps> = ({
             </button>
           </div>
           <span className="text-[11px] font-medium text-[#6B7280]">
-            Impuestos e IEE/IVA según tu barra superior
+            IEE ({energyReference.taxes.ieePctLabel}) + IVA ({energyReference.taxes.ivaPctLabel}) · Actualizado {energyReference.date} (auto 10:00 h)
           </span>
         </div>
 
@@ -183,6 +191,26 @@ export const ResultsPanel: React.FC<ResultsPanelProps> = ({
           </p>
         </div>
       </div>
+
+      {/* Término fijo de potencia contratada (peajes 2.0TD) + factura total estimada */}
+      {billScope === 'house' && (
+        <div className="rounded-xl bg-[#FAF7F2] border border-[#E7E1D8] px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div className="flex items-center gap-2 text-[#374151]">
+            <Zap className="w-4 h-4 text-[#F59E0B] shrink-0" />
+            <span>
+              <strong>Término fijo de potencia ({formatKw(contractedPowerKw)}):</strong>{' '}
+              <span className="tabular-nums font-semibold">+{formatEur(fixedPower.monthlyEur)}/mes</span>{' '}
+              <span className="text-[#6B7280] tabular-nums">
+                ({formatEur(fixedPower.annualEur, 0)}/año · peajes 2.0TD CNMC{' '}
+                {includeTaxes ? '+ IEE/IVA' : 'sin impuestos'})
+              </span>
+            </span>
+          </div>
+          <div className="text-[#065F46] font-extrabold bg-[#ECFDF5] border border-[#10B981]/35 px-2.5 py-1 rounded-lg tabular-nums">
+            Factura total est.: ≈ {formatEur(summary.totalCostMonthEur + fixedPower.monthlyEur)}/mes
+          </div>
+        </div>
+      )}
 
       {/* Fila inferior: Standby + Desglose estancias | Top 3 cambios de ahorro */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">

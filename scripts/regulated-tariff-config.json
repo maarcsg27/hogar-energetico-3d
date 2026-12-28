@@ -1,0 +1,28 @@
+{
+  "tariffCode": "2.0TD",
+  "power": {
+    "p1PeajeCargoEurKwYear": 26.16,
+    "p2PeajeCargoEurKwYear": 2.65,
+    "marginPvpcEurKwYear": 3.113,
+    "p1TotalEurKwYear": 29.273,
+    "p2TotalEurKwYear": 2.65,
+    "totalEurKwYear": 31.923,
+    "contractedOptionsKw": [2.3, 3.45, 4.6, 5.75, 6.9, 8.05, 9.2],
+    "source": "CNMC / MITECO — Peajes y cargos regulados 2.0TD"
+  },
+  "taxes": {
+    "ieeRate": 0.0511269,
+    "ieePctLabel": "5,1127 %",
+    "ivaRate": 0.21,
+    "ivaPctLabel": "21 %",
+    "ieeMultiplier": 1.0511269,
+    "ivaMultiplier": 1.21,
+    "combinedMultiplier": 1.271863549,
+    "source": "BOE / Agencia Tributaria — IEE (5,1127 %) e IVA (21 %)"
+  },
+  "schedule": {
+    "cron": "0 10 * * *",
+    "timezone": "Europe/Madrid",
+    "hourLabel": "10:00 h (hora peninsular)"
+  }
+}

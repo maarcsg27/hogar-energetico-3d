@@ -1,5 +1,22 @@
 {
+  "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "astro",
   "buildCommand": "npm run build",
-  "outputDirectory": "dist"
+  "outputDirectory": "dist",
+  "functions": {
+    "api/daily-refresh.ts": {
+      "experimentalTriggers": [
+        {
+          "type": "schedule/v1beta"
+        }
+      ]
+    }
+  },
+  "schedules": {
+    "daily-energy-refresh": {
+      "schedule": "0 10 * * *",
+      "timezone": "Europe/Madrid",
+      "function": "api/daily-refresh"
+    }
+  }
 }

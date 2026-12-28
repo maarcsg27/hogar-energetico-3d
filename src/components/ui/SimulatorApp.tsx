@@ -606,6 +606,8 @@ export const SimulatorApp: React.FC<SimulatorAppProps> = ({
           rooms={rooms}
           roomMonthlyTotals={roomMonthlyTotals}
           summary={displayedBillSummary}
+          contractedPowerKw={tariff.contractedPowerKw}
+          includeTaxes={tariff.includeTaxes}
           onApplyTip={applySavingTip}
           onTurnOffStandby={() => turnOffAllStandby(billScope === 'house')}
           onSelectRoomForBill={(id) => {

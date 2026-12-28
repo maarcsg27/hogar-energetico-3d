@@ -5,7 +5,7 @@ import { APPLIANCES } from '../data/appliances';
 import { COMPARISONS } from '../data/comparisons';
 import { GUIDES, HOME_FAQS } from '../data/faqs';
 import { ACTIVE_ROOMS } from '../data/rooms';
-import pvpcFallback from '../data/pvpc-fallback.json';
+import energyReference from '../data/energy-reference.json';
 import { calculateApplianceCost } from '../lib/energy-engine';
 import { formatEur, formatEurPerKwh, formatWatts } from '../lib/format';
 import { SITE_CONFIG } from '../config/site';
@@ -13,18 +13,17 @@ import type { TariffConfig } from '../lib/types';
 
 const defaultTariff: TariffConfig = {
   mode: 'pvpc',
-  fixedPrice: 0.15,
-  puntaPrice: 0.24,
-  llanoPrice: 0.16,
-  vallePrice: 0.10,
-  pvpcHourly: pvpcFallback.hourly,
-  pvpcDate: pvpcFallback.date,
+  fixedPrice: energyReference.tariff20tdDefaults.fixedPrice,
+  puntaPrice: energyReference.tariff20tdDefaults.puntaPrice,
+  llanoPrice: energyReference.tariff20tdDefaults.llanoPrice,
+  vallePrice: energyReference.tariff20tdDefaults.vallePrice,
+  pvpcHourly: energyReference.pvpc.hourly,
+  pvpcDate: energyReference.date,
   contractedPowerKw: 4.6,
   includeTaxes: true,
 };
 
-const avgPvpc =
-  pvpcFallback.hourly.reduce((acc, n) => acc + n, 0) / pvpcFallback.hourly.length;
+const avgPvpc = energyReference.pvpc.avg;
 
 const ROOM_LABELS: Record<string, string> = {
   cocina: 'Cocina',
@@ -159,7 +158,7 @@ const jsonLd = [
         100 % gratuito · Sin registro · Datos de España
       </span>
       <span class="inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-full bg-[#FEF3C7] text-[#92400E] border border-[#F59E0B]/30">
-        PVPC medio ref. ({pvpcFallback.date}): {formatEurPerKwh(avgPvpc)}
+        Actualizado {energyReference.date} (auto 10:00 h) · PVPC medio: {formatEurPerKwh(avgPvpc)}
       </span>
     </div>
 
@@ -173,8 +172,9 @@ const jsonLd = [
           <strong>Quiénes somos y qué hacemos:</strong> somos una herramienta web independiente y
           gratuita creada para ayudar a cualquier hogar en España a entender su consumo eléctrico
           sin hojas de cálculo ni formularios comerciales. Utilizamos tarifas de referencia
-          <strong>PVPC, 2.0TD y precio fijo</strong> (con Impuesto Eléctrico del 5,1127 % e IVA del
-          21 %) junto a datos climáticos por provincia.
+          <strong>PVPC, 2.0TD y precio fijo</strong> (con Impuesto Eléctrico del {energyReference.taxes.ieePctLabel}, IVA del
+          {energyReference.taxes.ivaPctLabel} y término de potencia regulado de {energyReference.power.totalEurKwYear.toFixed(2).replace('.', ',')} €/kW·año,
+          revisados cada día a las 10:00 h) junto a datos climáticos por provincia.
         </p>
         <p class="text-[#4B5563]">
           <strong>Cómo está organizada la web:</strong> justo debajo tienes el simulador interactivo
@@ -387,7 +387,7 @@ const jsonLd = [
           Ranking de consumo mensual de los {APPLIANCES.length} electrodomésticos
         </h2>
         <p class="text-xs sm:text-sm text-[#6B7280] mt-1">
-          Estimación orientativa con tarifa PVPC ({pvpcFallback.date}), Impuesto Eléctrico (5,1127 %) e IVA (21 %).
+          Estimación orientativa con tarifa PVPC ({energyReference.date}, auto 10:00 h), Impuesto Eléctrico ({energyReference.taxes.ieePctLabel}) e IVA ({energyReference.taxes.ivaPctLabel}).
         </p>
       </div>
     </div>
@@ -493,7 +493,7 @@ const jsonLd = [
           kWh/día = (W_efectivos × duty × horas) / 1000 + standby
         </p>
         <p class="text-[11px] text-[#6B7280] mt-2">
-          Con impuestos activos se aplica IEE (5,1127 %) e IVA (21 %). Resultados orientativos.
+          Con impuestos activos se aplica IEE ({energyReference.taxes.ieePctLabel}) e IVA ({energyReference.taxes.ivaPctLabel}). Potencia 2.0TD: {energyReference.power.totalEurKwYear.toFixed(2).replace('.', ',')} €/kW·año. Actualización diaria automática a las 10:00 h (España).
         </p>
         <a href="/sobre-nosotros" class="inline-block mt-3 text-xs font-bold text-[#059669] hover:underline">
           Ver metodología completa →

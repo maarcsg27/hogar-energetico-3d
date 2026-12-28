@@ -1,6 +1,7 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { SITE_CONFIG } from '../config/site';
+import energyReference from '../data/energy-reference.json';
 ---
 
 <BaseLayout
@@ -32,8 +33,19 @@ import { SITE_CONFIG } from '../config/site';
           semana), Llano y Punta vigentes en España.
         </li>
         <li>
-          <strong>Impuestos:</strong> Impuesto Especial sobre la Electricidad (5,1127 %) e IVA
-          (21 %), activables o desactivables en cualquier momento dentro del simulador.
+          <strong>Impuestos:</strong> Impuesto Especial sobre la Electricidad ({energyReference.taxes.ieePctLabel}) e IVA
+          ({energyReference.taxes.ivaPctLabel}), activables o desactivables en cualquier momento dentro del simulador.
+        </li>
+        <li>
+          <strong>Término de potencia 2.0TD:</strong> peajes y cargos regulados vigentes ({energyReference.power.totalEurKwYear.toFixed(2).replace('.', ',')} €/kW·año:
+          P1 {energyReference.power.p1TotalEurKwYear.toFixed(2).replace('.', ',')} + P2 {energyReference.power.p2TotalEurKwYear.toFixed(2).replace('.', ',')} €/kW·año),
+          fuente: {energyReference.power.source}.
+        </li>
+        <li>
+          <strong>Actualización automática diaria a las 10:00 h (hora peninsular española):</strong>{' '}
+          el sistema se reconstruye automáticamente cada mañana con Vercel Schedules
+          (<code>Europe/Madrid</code>) para refrescar el PVPC horario de REE APIDatos y comprobar los
+          parámetros regulados de potencia e impuestos. Última verificación: <strong>{energyReference.date}</strong>.
         </li>
       </ul>
     </section>

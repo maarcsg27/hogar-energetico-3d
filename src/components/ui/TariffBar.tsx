@@ -1,9 +1,11 @@
 import React, { useState } from 'react';
-import { Check, Home, Info, LayoutGrid, Plus, Share2, X, Zap } from 'lucide-react';
+import { Check, Clock, Home, Info, LayoutGrid, Plus, Share2, X, Zap } from 'lucide-react';
 import type { HouseRoomInstance, TariffConfig, TariffMode } from '../../lib/types';
 import { MAX_HOUSE_ROOMS } from '../../data/rooms';
+import energyReference from '../../data/energy-reference.json';
+import { calculateFixedPowerTerm } from '../../lib/energy-engine';
 import type { SceneScope } from '../../store/houseStore';
-import { formatKw } from '../../lib/format';
+import { formatEur, formatKw } from '../../lib/format';
 
 interface TariffBarProps {
   sceneScope: SceneScope;
@@ -18,7 +20,7 @@ interface TariffBarProps {
   onShare?: () => Promise<boolean>;
 }
 
-const POWER_OPTIONS = [3.45, 4.6, 5.75, 6.9, 9.2];
+const POWER_OPTIONS = energyReference.power.contractedOptionsKw;
 
 export const TariffBar: React.FC<TariffBarProps> = ({
   sceneScope,
@@ -33,6 +35,7 @@ export const TariffBar: React.FC<TariffBarProps> = ({
   onShare,
 }) => {
   const [copied, setCopied] = useState(false);
+  const fixedPower = calculateFixedPowerTerm(tariff.contractedPowerKw, tariff.includeTaxes);
 
   const handleShareClick = async () => {
     if (!onShare) return;
@@ -191,17 +194,27 @@ export const TariffBar: React.FC<TariffBarProps> = ({
                 ? 'bg-[#ECFDF5] border-[#10B981]/40 text-[#047857]'
                 : 'bg-[#FAF7F2] border-[#E7E1D8] text-[#6B7280]'
             }`}
-            title="Incluye Impuesto Eléctrico (5,1127%) e IVA (21%)"
+            title={`Incluye Impuesto Eléctrico (${energyReference.taxes.ieePctLabel}) e IVA (${energyReference.taxes.ivaPctLabel})`}
           >
             {tariff.includeTaxes ? '✓ Impuestos incl.' : 'Sin impuestos'}
           </button>
         </div>
 
-        {tariff.mode === 'pvpc' && (
-          <span className="text-[11px] text-[#6B7280]">
-            PVPC ref.: <strong className="text-[#1F2937]">{tariff.pvpcDate}</strong>
+        <div className="flex flex-wrap items-center gap-2 text-[11px] text-[#6B7280]">
+          <span
+            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#FAF7F2] border border-[#E7E1D8] text-[#374151] font-medium tabular-nums"
+            title={`Peajes + cargos 2.0TD: P1 ${energyReference.power.p1TotalEurKwYear.toFixed(2)} + P2 ${energyReference.power.p2TotalEurKwYear.toFixed(2)} €/kW·año · ${energyReference.power.source}`}
+          >
+            Fijo potencia: <strong className="text-[#1F2937]">{formatEur(fixedPower.monthlyEur)}/mes</strong>
           </span>
-        )}
+          <span
+            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#ECFDF5] border border-[#10B981]/30 text-[#065F46] font-medium"
+            title={`Actualización diaria automática a las ${energyReference.schedule.hourLabel}: PVPC REE, peajes de potencia 2.0TD e impuestos (${energyReference.taxes.ieePctLabel} IEE + ${energyReference.taxes.ivaPctLabel} IVA)`}
+          >
+            <Clock className="w-3 h-3 text-[#10B981]" />
+            Actualizado <strong className="text-[#047857]">{tariff.pvpcDate}</strong> · Auto 10:00 h
+          </span>
+        </div>
       </div>
 
       {tariff.mode === '20td' && (

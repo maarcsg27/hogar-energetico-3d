@@ -1,7 +1,7 @@
 ---
 import '../styles/global.css';
 import { SITE_CONFIG } from '../config/site';
-import pvpcFallback from '../data/pvpc-fallback.json';
+import energyReference from '../data/energy-reference.json';
 import { formatEurPerKwh } from '../lib/format';
 
 interface Props {
@@ -20,8 +20,7 @@ const {
 
 const pathname = Astro.url.pathname.replace(/\/+$/, '') || '/';
 const canonicalUrl = `${SITE_CONFIG.siteUrl}${canonicalPath.startsWith('/') ? canonicalPath : `/${canonicalPath}`}`;
-const avgPvpc =
-  pvpcFallback.hourly.reduce((acc, n) => acc + n, 0) / pvpcFallback.hourly.length;
+const avgPvpc = energyReference.pvpc.avg;
 const jsonLdItems = jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [];
 
 interface NavItem {
@@ -141,7 +140,7 @@ const NAV_ITEMS: NavItem[] = [
           })}
           <span
             class="hidden xl:inline-flex items-center gap-1.5 ml-2 px-2.5 py-1 rounded-full bg-[#FEF3C7] text-[#92400E] border border-[#F59E0B]/30 text-xs font-semibold whitespace-nowrap"
-            title={`PVPC medio de referencia (${pvpcFallback.date})`}
+            title={`PVPC medio (${energyReference.date}) · Actualización automática diaria a las 10:00 h (España) · IEE ${energyReference.taxes.ieePctLabel} · IVA ${energyReference.taxes.ivaPctLabel}`}
           >
             <span class="w-2 h-2 rounded-full bg-[#F59E0B]" />
             Luz hoy: {formatEurPerKwh(avgPvpc)}
@@ -225,7 +224,7 @@ const NAV_ITEMS: NavItem[] = [
         <div class="max-w-7xl mx-auto px-4 pb-3 pt-1 flex flex-wrap items-center justify-between gap-2 border-t border-[#E7E1D8]/70">
           <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#FEF3C7] text-[#92400E] border border-[#F59E0B]/30 text-[11px] font-semibold">
             <span class="w-2 h-2 rounded-full bg-[#F59E0B]" />
-            Luz hoy ({pvpcFallback.date}): {formatEurPerKwh(avgPvpc)}
+            Luz hoy ({energyReference.date}): {formatEurPerKwh(avgPvpc)}
           </span>
           <a
             href="/sobre-nosotros"
@@ -290,7 +289,7 @@ const NAV_ITEMS: NavItem[] = [
 
         <div class="mt-8 pt-4 border-t border-[#E7E1D8] flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#6B7280]">
           <span>© 2026 Hogar Energético 3D · Estimaciones orientativas sin valor vinculante.</span>
-          <span>Datos PVPC de referencia: {pvpcFallback.date}</span>
+          <span>Datos actualizados: {energyReference.date} · Revisión automática diaria 10:00 h (España) · PVPC REE, potencia 2.0TD e impuestos</span>
         </div>
       </div>
     </footer>

@@ -20,8 +20,8 @@ import {
   getNextFreeGridCell,
   getRoomById,
 } from '../data/rooms';
-import pvpcFallback from '../data/pvpc-fallback.json';
-import { calculateApplianceCost } from '../lib/energy-engine';
+import energyReference from '../data/energy-reference.json';
+import { TAX_MULTIPLIER, calculateApplianceCost } from '../lib/energy-engine';
 import type { ShareableHouseState, ShareableRoomId } from '../lib/share-url';
 
 export type ActiveRoom = ShareableRoomId;
@@ -43,12 +43,12 @@ function buildInitialHouseData(): {
 
 const DEFAULT_TARIFF: TariffConfig = {
   mode: 'pvpc',
-  fixedPrice: 0.15,
-  puntaPrice: 0.24,
-  llanoPrice: 0.16,
-  vallePrice: 0.10,
-  pvpcHourly: pvpcFallback.hourly,
-  pvpcDate: pvpcFallback.date,
+  fixedPrice: energyReference.tariff20tdDefaults.fixedPrice,
+  puntaPrice: energyReference.tariff20tdDefaults.puntaPrice,
+  llanoPrice: energyReference.tariff20tdDefaults.llanoPrice,
+  vallePrice: energyReference.tariff20tdDefaults.vallePrice,
+  pvpcHourly: energyReference.pvpc.hourly,
+  pvpcDate: energyReference.date,
   contractedPowerKw: 4.6,
   includeTaxes: true,
 };
@@ -578,7 +578,7 @@ export const useHouseStore = create<HouseStoreState>((set, get) => ({
 
   turnOffAllStandby: (allHouse = false) => {
     const { placedAppliances, activeRoomInstanceId, tariff } = get();
-    const taxMult = tariff.includeTaxes ? 1.0511269 * 1.21 : 1;
+    const taxMult = tariff.includeTaxes ? TAX_MULTIPLIER : 1;
     let savedEur = 0;
     const nextList = placedAppliances.map((item) => {
       const inTarget = allHouse || item.roomInstanceId === activeRoomInstanceId;

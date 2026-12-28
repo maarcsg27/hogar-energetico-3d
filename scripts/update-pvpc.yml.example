@@ -1,15 +1,18 @@
-name: Actualizar PVPC diario (REE)
+name: Actualizar datos eléctricos diarios (10:00 h España)
 
 on:
   schedule:
-    - cron: '30 7 * * *'
+    # 09:00 UTC ≈ 10:00 CET (invierno). En verano (CEST) equivale a las 11:00 h.
+    # Nota: el despliegue en Vercel usa Vercel Schedules con timezone Europe/Madrid
+    # (0 10 * * *), que siempre se ejecuta a las 10:00 h hora peninsular todo el año.
+    - cron: '0 9 * * *'
   workflow_dispatch:
 
 permissions:
   contents: write
 
 jobs:
-  update-pvpc:
+  update-energy-data:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -18,17 +21,17 @@ jobs:
         with:
           node-version: '22'
 
-      - name: Descargar precios PVPC desde REE APIDatos
-        run: node scripts/fetch-pvpc.mjs
+      - name: Sincronizar PVPC (REE), peajes de potencia 2.0TD e impuestos
+        run: npm run sync:data
 
-      - name: Commit y push si han cambiado los precios
+      - name: Commit y push si han cambiado los datos
         run: |
-          if git diff --quiet src/data/pvpc-fallback.json public/data/pvpc-latest.json; then
-            echo "Sin cambios en PVPC."
+          if git diff --quiet src/data/pvpc-fallback.json public/data/pvpc-latest.json src/data/energy-reference.json public/data/energy-reference.json; then
+            echo "Sin cambios en los datos energéticos."
             exit 0
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add src/data/pvpc-fallback.json public/data/pvpc-latest.json
-          git commit -m "chore(data): actualizar precios PVPC diarios"
+          git add src/data/pvpc-fallback.json public/data/pvpc-latest.json src/data/energy-reference.json public/data/energy-reference.json
+          git commit -m "chore(data): actualizar PVPC, potencia e impuestos diarios"
           git push origin main

@@ -11,6 +11,7 @@ import type {
   TariffPeriod,
   UpgradePaybackResult,
 } from './types';
+import energyReference from '../data/energy-reference.json';
 
 export const ENERGY_CLASS_FACTOR: Record<EnergyClass, number> = {
   A: 0.72,
@@ -33,11 +34,42 @@ export const ENERGY_CLASS_PENALTY: Record<EnergyClass, number> = {
 };
 
 /** Impuesto Especial sobre la Electricidad (5,1127%) */
-export const IEE_MULTIPLIER = 1.0511269;
+export const IEE_MULTIPLIER = energyReference.taxes.ieeMultiplier;
 /** IVA general en España (21%) */
-export const IVA_MULTIPLIER = 1.21;
+export const IVA_MULTIPLIER = energyReference.taxes.ivaMultiplier;
 /** Multiplicador fiscal combinado (~1.27186) */
 export const TAX_MULTIPLIER = IEE_MULTIPLIER * IVA_MULTIPLIER;
+/** Referencia energética centralizada (actualización diaria automática a las 10:00 h) */
+export const ENERGY_REFERENCE = energyReference;
+
+export interface FixedPowerTermResult {
+  powerKw: number;
+  p1EurKwYear: number;
+  p2EurKwYear: number;
+  totalEurKwYear: number;
+  annualEur: number;
+  monthlyEur: number;
+  dailyEur: number;
+}
+
+export function calculateFixedPowerTerm(
+  contractedPowerKw: number,
+  includeTaxes: boolean
+): FixedPowerTermResult {
+  const powerKw = Math.max(0, contractedPowerKw);
+  const taxMult = includeTaxes ? TAX_MULTIPLIER : 1;
+  const baseAnnualEur = powerKw * energyReference.power.totalEurKwYear;
+  const annualEur = baseAnnualEur * taxMult;
+  return {
+    powerKw,
+    p1EurKwYear: energyReference.power.p1TotalEurKwYear,
+    p2EurKwYear: energyReference.power.p2TotalEurKwYear,
+    totalEurKwYear: energyReference.power.totalEurKwYear,
+    annualEur,
+    monthlyEur: annualEur / 12,
+    dailyEur: annualEur / 365,
+  };
+}
 
 export const PVPC_HOURS: Record<'punta' | 'llano' | 'valle', number[]> = {
   punta: [10, 11, 12, 13, 18, 19, 20, 21],
