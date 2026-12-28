@@ -297,7 +297,7 @@ export const SimulatorApp: React.FC<SimulatorAppProps> = ({
         <div className="flex flex-wrap items-end justify-between gap-2 px-0.5">
           <div>
             <span className="inline-block text-[10.5px] font-extrabold uppercase tracking-wider text-[#047857] bg-[#ECFDF5] border border-[#10B981]/30 px-2.5 py-0.5 rounded-full">
-              Apartado 1 · Simulación en directo
+              Simulación en directo
             </span>
             <h2 className="text-lg sm:text-xl font-extrabold text-[#1F2937] mt-1">
               Consumo en directo y límite de potencia (ICP)
@@ -586,7 +586,7 @@ export const SimulatorApp: React.FC<SimulatorAppProps> = ({
       <section id="simulador-gasto" className="flex flex-col gap-4 scroll-mt-20">
         <div>
           <span className="inline-block text-[10.5px] font-extrabold uppercase tracking-wider text-[#92400E] bg-[#FEF3C7] border border-[#F59E0B]/35 px-2.5 py-0.5 rounded-full">
-            Apartado 2 · Simulador de gasto real y ahorro
+            Simulador de gasto real y ahorro
           </span>
           <h2 className="text-lg sm:text-xl font-extrabold text-[#1F2937] mt-1">
             Previsión de gasto energético diario, semanal, mensual y anual

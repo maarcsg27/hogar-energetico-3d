@@ -27,7 +27,7 @@ export interface GuideDef {
 
 export const HOME_FAQS: FaqItem[] = [
   {
-    question: '¿Cómo calcula Hogar Energético 3D el coste de cada electrodoméstico?',
+    question: '¿Cómo calcula Mi Hogar Energético el coste de cada electrodoméstico?',
     answer:
       'Multiplicamos la potencia real (ajustada por la clase energética A–G, el modo Eco y el factor de trabajo real o duty cycle) por las horas diarias de uso y por el precio del kWh elegido (PVPC diario, 2.0TD o tarifa fija). Si activas los impuestos, incluimos el Impuesto Especial sobre la Electricidad (5,1127 %) y el IVA (21 %).',
   },
@@ -44,7 +44,7 @@ export const HOME_FAQS: FaqItem[] = [
   {
     question: '¿Necesito registrarme o dar mis datos para usar el simulador?',
     answer:
-      'No. Hogar Energético 3D funciona 100 % en tu navegador sin cuentas, correos, teléfonos ni cookies de seguimiento propias.',
+      'No. Mi Hogar Energético funciona 100 % en tu navegador sin cuentas, correos, teléfonos ni cookies de seguimiento propias.',
   },
   {
     question: '¿Puedo compartir la configuración de mi casa con otra persona?',
